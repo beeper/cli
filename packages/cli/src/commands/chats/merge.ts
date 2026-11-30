@@ -7,7 +7,7 @@ import { resolveChatID } from '../../lib/resolve.js'
 
 export default class ChatsMerge extends BeeperCommand {
   static override summary = 'Merge 1:1 chats with the same person into one chat'
-  static override description = 'Members cannot be added to or removed from a merged chat afterwards. To change one, run `beeper chats unmerge` and merge again with the full list.'
+  static override description = 'Members cannot be added to or removed from a merged chat afterwards. To change one, run `beeper chats unmerge` and merge again with the full list. To rename a merged chat, use `beeper chats rename --chat <merged chat> --title <name>`.'
   static override examples = [
     'beeper chats merge --chat 10313 --chat 8951',
     'beeper chats merge --chat 10313 --chat 8951 --title "Alice"',

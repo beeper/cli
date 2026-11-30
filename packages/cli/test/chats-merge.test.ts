@@ -6,15 +6,19 @@ const cliRoot = fileURLToPath(new URL('..', import.meta.url))
 type Chat = Record<string, unknown> & { id: string }
 type Recorded = { method: string; path: string; body: unknown }
 
-const single = (id: string, extra: Record<string, unknown> = {}): Chat => ({ id, title: id, type: 'single', accountID: 'acct', ...extra })
+const single = (id: string, extra: Record<string, unknown> = {}): Chat => ({ id, title: id, type: 'single', accountID: 'acct', unreadCount: 0, ...extra })
 
 const chats: Record<string, Chat> = {
-  '!a:beeper.local': single('!a:beeper.local'),
-  '!b:beeper.local': single('!b:beeper.local'),
+  '!a:beeper.local': single('!a:beeper.local', { title: 'Sam', localChatID: '101' }),
+  '!b:beeper.local': single('!b:beeper.local', { title: 'Sam', localChatID: '102' }),
   '!group:beeper.local': single('!group:beeper.local', { type: 'group' }),
   '!member:beeper.local': single('!member:beeper.local', { mergedIntoChatID: '!merged:beeper.com' }),
-  '!merged:beeper.com': single('!merged:beeper.com', { merge: { chatIDs: ['!member:beeper.local', '!other:beeper.local'] } }),
+  '!merged:beeper.com': single('!merged:beeper.com', { title: 'Pat', localChatID: '201', merge: { chatIDs: ['!member:beeper.local', '!other:beeper.local'] } }),
+  '!merged2:beeper.com': single('!merged2:beeper.com', { title: 'Pat', merge: { chatIDs: ['!x:beeper.local', '!y:beeper.local'] } }),
 }
+
+// Chats are addressable by Matrix ID or by local chat ID, as on a real target.
+const findChat = (selector: string): Chat | undefined => chats[selector] ?? Object.values(chats).find(chat => chat.localChatID === selector)
 
 async function withServer(run: (origin: string, requests: Recorded[]) => Promise<void>, createRoomStatus = 200): Promise<void> {
   const requests: Recorded[] = []
@@ -25,8 +29,11 @@ async function withServer(run: (origin: string, requests: Recorded[]) => Promise
       const text = await request.text()
       const path = decodeURIComponent(new URL(request.url).pathname)
       if (request.method === 'GET') {
-        if (path === '/v1/chats/search') return Response.json({ items: [chats['!a:beeper.local'], chats['!b:beeper.local']], hasMore: false })
-        const chat = chats[path.replace('/v1/chats/', '')]
+        if (path === '/v1/chats/search') {
+          const query = new URL(request.url).searchParams.get('query')
+          return Response.json({ items: Object.values(chats).filter(chat => chat.title === query), hasMore: false })
+        }
+        const chat = findChat(path.replace('/v1/chats/', ''))
         return chat ? Response.json(chat) : Response.json({ message: 'not found' }, { status: 404 })
       }
       requests.push({ method: request.method, path, body: text ? JSON.parse(text) : undefined })
@@ -45,7 +52,11 @@ async function withServer(run: (origin: string, requests: Recorded[]) => Promise
 }
 
 async function cli(origin: string, ...args: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
-  const child = Bun.spawn([process.execPath, './bin/dev.js', 'chats', ...args, '--base-url', origin, '--json'], {
+  return run(origin, ...args, '--json')
+}
+
+async function run(origin: string, ...args: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
+  const child = Bun.spawn([process.execPath, './bin/dev.js', 'chats', ...args, '--base-url', origin], {
     cwd: cliRoot,
     env: { ...process.env, BEEPER_ACCESS_TOKEN: 'test-token', BEEPER_CLI_CONFIG_DIR: '/tmp/beeper-cli-bun-test', BEEPER_NO_LOGO: '1' },
     stdout: 'pipe',
@@ -75,6 +86,16 @@ describe('chats merge', () => {
           visibility: 'private',
         },
       }])
+    })
+  }, 20_000)
+
+  it('accepts local chat IDs and sends the Matrix chat IDs', async () => {
+    await withServer(async (origin, requests) => {
+      const result = await cli(origin, 'merge', '--chat', '101', '--chat', '102')
+      expect(result.code).toBe(0)
+      expect(JSON.parse(result.stdout).data.memberChatIDs).toEqual(['!a:beeper.local', '!b:beeper.local'])
+      const body = requests[0]!.body as { initial_state: Array<{ state_key: string }> }
+      expect(body.initial_state.map(event => event.state_key)).toEqual(['!a:beeper.local', '!b:beeper.local'])
     })
   }, 20_000)
 
@@ -143,6 +164,25 @@ describe('chats unmerge', () => {
     })
   }, 20_000)
 
+  it('accepts a local chat ID', async () => {
+    await withServer(async (origin, requests) => {
+      expect((await cli(origin, 'unmerge', '--chat', '201')).code).toBe(0)
+      expect(requests.map(request => request.path)).toEqual(['/_matrix/client/v3/rooms/!merged:beeper.com/leave'])
+    })
+  }, 20_000)
+
+  it('needs --pick when a title matches several merged chats', async () => {
+    await withServer(async (origin, requests) => {
+      const ambiguous = await cli(origin, 'unmerge', '--chat', 'Pat')
+      expect(ambiguous.code).toBe(6)
+      expect(ambiguous.stderr).toMatch(/--pick N/)
+      expect(requests).toEqual([])
+
+      expect((await cli(origin, 'unmerge', '--chat', 'Pat', '--pick', '2')).code).toBe(0)
+      expect(requests.map(request => request.path)).toEqual(['/_matrix/client/v3/rooms/!merged2:beeper.com/leave'])
+    })
+  }, 20_000)
+
   it.each([
     ['!member:beeper.local', /part of merged chat !merged:beeper\.com/],
     ['!a:beeper.local', /not a merged chat/],
@@ -152,6 +192,26 @@ describe('chats unmerge', () => {
       expect(result.code).not.toBe(0)
       expect(result.stderr).toMatch(message)
       expect(requests).toEqual([])
+    })
+  }, 20_000)
+})
+
+describe('chats show', () => {
+  it('prints the members of a merged chat', async () => {
+    await withServer(async origin => {
+      const result = await run(origin, 'show', '--chat', '!merged:beeper.com')
+      expect(result.code).toBe(0)
+      expect(result.stdout).toMatch(/merges\s+!member:beeper\.local, !other:beeper\.local/)
+      expect(result.stdout).not.toMatch(/merged into/)
+    })
+  }, 20_000)
+
+  it('prints the merged chat a member belongs to', async () => {
+    await withServer(async origin => {
+      const result = await run(origin, 'show', '--chat', '!member:beeper.local')
+      expect(result.code).toBe(0)
+      expect(result.stdout).toMatch(/merged into\s+!merged:beeper\.com/)
+      expect(result.stdout).not.toMatch(/merges/)
     })
   }, 20_000)
 })

@@ -39,6 +39,7 @@ beeper chats focus        --chat SEL [--message MSG_ID] [--draft TEXT] [--attach
 - `chats disappear --seconds 0` turns disappearing messages off.
 - `chats merge` combines 1:1 chats with the same person into one merged chat, as Beeper Desktop does. Every member must be a 1:1 chat that is not already merged. The merged chat can take a few seconds to appear; `chats show` then lists its members under `merge.chatIDs`, and each member points back through `mergedIntoChatID`.
 - Chats with the same person usually share a title, so a title is often ambiguous for `chats merge`, which has no `--pick`. Pass the IDs the error lists, or the local IDs from `chats list`.
+- Rename a merged chat like any other chat: `beeper chats rename --chat <merged chat> --title <name>`.
 - `chats unmerge` takes the merged chat, not one of its members, and makes the members separate chats again.
 - A merged chat's members cannot be changed in place, because the Desktop API does not yet expose the route for that. Unmerge and merge again with the full list.
 - Labels are not yet supported by the Desktop API; there is no `chats label` command in this CLI.

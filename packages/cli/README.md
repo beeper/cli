@@ -1711,7 +1711,7 @@ Merge 1:1 chats with the same person into one chat
 beeper chats merge
 ```
 
-Members cannot be added to or removed from a merged chat afterwards. To change one, run `beeper chats unmerge` and merge again with the full list.
+Members cannot be added to or removed from a merged chat afterwards. To change one, run `beeper chats unmerge` and merge again with the full list. To rename a merged chat, use `beeper chats rename --chat <merged chat> --title <name>`.
 
 Flags:
 
