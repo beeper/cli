@@ -40,7 +40,7 @@ export default class AccountsAdd extends BeeperCommand {
         return
       }
       if (flags.guided && !flags['non-interactive'] && process.stdin.isTTY) {
-        args.bridge = await chooseAccountType(bridges.items)
+        args.bridge = await chooseAccountType(bridges.items, flags['login-id'])
       } else {
         printAvailableAccounts(bridges.items)
         return
@@ -49,7 +49,7 @@ export default class AccountsAdd extends BeeperCommand {
 
     const bridges = await client.bridges.list()
     const accountType = resolveAccountType(bridges.items, args.bridge)
-    if (accountType.status !== 'available') {
+    if (!canStartLogin(accountType, flags['login-id'])) {
       const suffix = accountType.statusText ? `: ${accountType.statusText}` : ''
       throw new Error(`${accountType.displayName} is not available${suffix}`)
     }
@@ -86,8 +86,13 @@ export default class AccountsAdd extends BeeperCommand {
   }
 }
 
-async function chooseAccountType(items: AccountType[]): Promise<string> {
-  const available = items.filter(item => item.status === 'available')
+function canStartLogin(account: AccountType, loginID: string | undefined): boolean {
+  if (account.status === 'available') return true
+  return Boolean(loginID) && (account.status === 'limit_reached' || account.status === 'connected')
+}
+
+async function chooseAccountType(items: AccountType[], loginID: string | undefined): Promise<string> {
+  const available = items.filter(item => canStartLogin(item, loginID))
   if (!available.length) throw new Error('No available bridges to connect.')
 
   process.stdout.write('Choose a bridge to connect an account:\n')
