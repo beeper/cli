@@ -55,7 +55,7 @@ beeper chats mute --chat "Marketing"
 beeper chats priority --chat "Family" --level inbox
 beeper chats rename --chat "Family" --title "Family ❤"
 beeper chats merge --chat 10313 --chat 8951 --title "Alice"
-beeper chats unmerge --chat "Alice"
+beeper chats unmerge --chat 10420
 beeper chats draft --chat "Family" --text "on my way"
 beeper chats draft --chat "Family" --clear
 beeper chats disappear --chat "Friends" --seconds 86400

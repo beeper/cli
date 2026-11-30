@@ -22,8 +22,9 @@ export default class ChatsUnmerge extends BeeperCommand {
     if (!chat.merge) throw usageError(`${chat.id} is not a merged chat.`)
 
     // A merged chat is a Matrix room; leaving it through the API's Matrix passthrough
-    // is how Beeper Desktop unmerges.
-    await client.post(`/_matrix/client/v3/rooms/${encodeURIComponent(chat.id)}/leave`, { body: {} })
+    // is how Beeper Desktop unmerges. Not retried: a retry after a lost response would
+    // report a failure for an unmerge that already happened.
+    await client.post(`/_matrix/client/v3/rooms/${encodeURIComponent(chat.id)}/leave`, { body: {}, maxRetries: 0 })
     await printSuccess({ message: 'Chat unmerged', data: { chatID: chat.id, memberChatIDs: chat.merge.chatIDs ?? [] } }, flags.json ? 'json' : 'human')
   }
 }

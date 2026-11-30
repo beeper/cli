@@ -25,6 +25,7 @@ async function withServer(run: (origin: string, requests: Recorded[]) => Promise
       const text = await request.text()
       const path = decodeURIComponent(new URL(request.url).pathname)
       if (request.method === 'GET') {
+        if (path === '/v1/chats/search') return Response.json({ items: [chats['!a:beeper.local'], chats['!b:beeper.local']], hasMore: false })
         const chat = chats[path.replace('/v1/chats/', '')]
         return chat ? Response.json(chat) : Response.json({ message: 'not found' }, { status: 404 })
       }
@@ -96,6 +97,17 @@ describe('chats merge', () => {
       const result = await cli(origin, 'merge', ...members.flatMap(id => ['--chat', id]))
       expect(result.code).not.toBe(0)
       expect(result.stderr).toMatch(message)
+      expect(requests).toEqual([])
+    })
+  }, 20_000)
+
+  it('lists the matching IDs for an ambiguous selector without offering --pick', async () => {
+    await withServer(async (origin, requests) => {
+      const result = await cli(origin, 'merge', '--chat', 'Sam', '--chat', '!b:beeper.local')
+      expect(result.code).toBe(6)
+      expect(result.stderr).toMatch(/Ambiguous chat/)
+      expect(result.stderr).toMatch(/!a:beeper\.local/)
+      expect(result.stderr).not.toMatch(/--pick/)
       expect(requests).toEqual([])
     })
   }, 20_000)

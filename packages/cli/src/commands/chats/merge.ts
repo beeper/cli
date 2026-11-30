@@ -1,7 +1,7 @@
 import { Flags } from '@oclif/core'
 import { BeeperCommand, ensureWritable } from '../../lib/command.js'
 import { createClient } from '../../lib/client.js'
-import { usageError } from '../../lib/errors.js'
+import { ExitCodes, ambiguous, usageError } from '../../lib/errors.js'
 import { printSuccess } from '../../lib/output.js'
 import { resolveChatID } from '../../lib/resolve.js'
 
@@ -23,7 +23,12 @@ export default class ChatsMerge extends BeeperCommand {
 
     const memberChatIDs: string[] = []
     for (const selector of flags.chat) {
-      const chat = await client.chats.retrieve(await resolveChatID(client, selector), { maxParticipantCount: 0 }) as MergeableChat
+      // --chat repeats here, so there is no --pick to offer when a selector is ambiguous.
+      const selected = await resolveChatID(client, selector).catch(error => {
+        if (error?.exitCode !== ExitCodes.Ambiguous) throw error
+        throw ambiguous(String(error.message).replace('Use an exact ID or --pick N', 'Pass one of these IDs instead'))
+      })
+      const chat = await client.chats.retrieve(selected, { maxParticipantCount: 0 }) as MergeableChat
       if (memberChatIDs.includes(chat.id)) continue
       const label = chat.title ? `"${chat.title}" (${chat.id})` : chat.id
       if (chat.merge) throw usageError(`${label} is already a merged chat. Unmerge it first with: beeper chats unmerge --chat '${chat.id}'`)
