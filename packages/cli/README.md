@@ -211,7 +211,7 @@ WhatsApp, Telegram, Discord, iMessage, and the rest show up under `accounts list
 | **Setup + install** | [setup](docs/setup.md) · [auth](docs/auth.md) | `setup` · `install desktop` · `install server` · `verify` · `status` · `doctor` · `auth status` |
 | **Targets** | [targets](docs/targets.md) | `targets list` · `targets add desktop` · `targets add server` · `targets add remote` · `targets use` · `targets status` · `targets logs` |
 | **Bridges + accounts** | [accounts](docs/accounts.md) | `bridges list` · `bridges show` · `accounts list` · `accounts add` · `accounts show` · `accounts use` · `accounts remove` |
-| **Chats** | [chats](docs/chats.md) | `chats list` · `chats search` · `chats show` · `chats start` · `chats archive` · `chats pin` · `chats mute` · `chats priority` · `chats remind` · `chats rename` · `chats draft` · `chats focus` |
+| **Chats** | [chats](docs/chats.md) | `chats list` · `chats search` · `chats show` · `chats start` · `chats archive` · `chats pin` · `chats mute` · `chats priority` · `chats remind` · `chats rename` · `chats merge` · `chats draft` · `chats focus` |
 | **Messages** | [messages](docs/messages.md) · [send](docs/send.md) · [presence](docs/presence.md) | `messages list` · `messages search` · `messages export` · `send text` · `send file` · `send sticker` · `send voice` · `send react` · `presence` |
 | **Contacts + media** | [contacts](docs/contacts.md) · [media](docs/media.md) · [export](docs/export.md) | `contacts list` · `contacts search` · `media download` · `export` |
 | **Automation** | [watch](docs/watch.md) · [rpc](docs/rpc.md) · [api](docs/api.md) | `watch` · `watch --webhook` · `rpc` · `man` · `api get` · `api post` · `api request` |
@@ -378,6 +378,8 @@ First-party optional plugins:
 | `chats priority` | Move a chat to the Inbox or Low Priority |
 | `chats notify-anyway` | Send an iMessage Notify Anyway alert |
 | `chats rename` | Rename a chat |
+| `chats merge` | Merge 1:1 chats with the same person into one chat |
+| `chats unmerge` | Split a merged chat back into its separate chats |
 | `chats description` | Set a chat description |
 | `chats avatar` | Set a chat avatar |
 | `chats draft` | Set or clear a chat draft |
@@ -1698,6 +1700,53 @@ Examples:
 
 ```sh
 beeper chats rename --chat 10313 --title "Family"
+```
+
+Global flags: `--base-url`, `--target`, `--debug`, `--events`, `--full`, `--json`, `--quiet`, `--read-only`, `--timeout`, `--yes`.
+
+### `beeper chats merge`
+Merge 1:1 chats with the same person into one chat
+
+```sh
+beeper chats merge
+```
+
+Members cannot be added to or removed from a merged chat afterwards. To change one, run `beeper chats unmerge` and merge again with the full list.
+
+Flags:
+
+| Flag | Type | Description |
+| --- | --- | --- |
+| `--chat=<value>...` | option | Chat selector (ID, local ID, title, or search text). Repeat for each chat to merge. Required. |
+| `--title=<value>` | option | Title for the merged chat |
+
+Examples:
+
+```sh
+beeper chats merge --chat 10313 --chat 8951
+beeper chats merge --chat 10313 --chat 8951 --title "Alice"
+```
+
+Global flags: `--base-url`, `--target`, `--debug`, `--events`, `--full`, `--json`, `--quiet`, `--read-only`, `--timeout`, `--yes`.
+
+### `beeper chats unmerge`
+Split a merged chat back into its separate chats
+
+```sh
+beeper chats unmerge
+```
+
+Flags:
+
+| Flag | Type | Description |
+| --- | --- | --- |
+| `--chat=<value>` | option | Merged chat selector (ID, local ID, title, or search text) Required. |
+| `--pick=<value>` | option | Pick the Nth result when the selector is ambiguous (1-indexed) |
+
+Examples:
+
+```sh
+beeper chats unmerge --chat 10313
 ```
 
 Global flags: `--base-url`, `--target`, `--debug`, `--events`, `--full`, `--json`, `--quiet`, `--read-only`, `--timeout`, `--yes`.
