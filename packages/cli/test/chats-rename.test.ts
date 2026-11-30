@@ -57,6 +57,13 @@ describe('chats rename', () => {
     })
   }, 20_000)
 
+  it('sends the title untouched without --for-me, as before', async () => {
+    await withServer(async (origin, requests) => {
+      expect((await rename(origin, '--chat', '!a:beeper.local', '--title', ' Sam ')).code).toBe(0)
+      expect(requests[0]!.body).toEqual({ title: ' Sam ' })
+    })
+  }, 20_000)
+
   it('writes the private name as room account data with --for-me', async () => {
     await withServer(async (origin, requests) => {
       const result = await rename(origin, '--chat', '101', '--for-me', '--title', 'Sam (work)')
@@ -82,7 +89,7 @@ describe('chats rename', () => {
     [['--chat', '!a:beeper.local', '--for-me', '--title', 'X', '--clear'], /not both/],
     [['--chat', '!a:beeper.local', '--for-me', '--title', '  '], /Provide --title or --clear/],
     [['--chat', '!a:beeper.local', '--clear'], /only works with --for-me/],
-    [['--chat', '!a:beeper.local'], /Provide --title/],
+    [['--chat', '!a:beeper.local'], /Missing required flag title/],
     [['--chat', '!a:beeper.local', '--for-me', '--title', 'X', '--read-only'], /read-only/],
   ])('rejects %j without writing', async (args, message) => {
     await withServer(async (origin, requests) => {

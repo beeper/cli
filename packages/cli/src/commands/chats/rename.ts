@@ -26,18 +26,22 @@ export default class ChatsRename extends BeeperCommand {
   async run(): Promise<void> {
     const { flags } = await this.parse(ChatsRename)
     ensureWritable(flags)
-    const title = flags.title?.trim()
-    if (flags.clear && !flags['for-me']) throw usageError('--clear only works with --for-me')
-    if (flags.clear && flags.title !== undefined) throw usageError('Pass --title or --clear, not both')
-    if (!flags.clear && !title) throw usageError(flags['for-me'] ? 'Provide --title or --clear' : 'Provide --title')
-
-    const client = await createClient(flags)
-    const chatID = await resolveChatID(client, flags.chat, { pick: flags.pick })
     if (!flags['for-me']) {
-      await printData(await client.chats.update(chatID, { title }), flags.json ? 'json' : 'human')
+      if (flags.clear) throw usageError('--clear only works with --for-me')
+      if (flags.title === undefined) throw usageError('Missing required flag title')
+      const client = await createClient(flags)
+      const chatID = await resolveChatID(client, flags.chat, { pick: flags.pick })
+      await printData(await client.chats.update(chatID, { title: flags.title }), flags.json ? 'json' : 'human')
       return
     }
 
+    const title = flags.title?.trim()
+    if (flags.clear && flags.title !== undefined) throw usageError('Pass --title or --clear, not both')
+    if (!flags.clear && !title) throw usageError('Provide --title or --clear')
+    const client = await createClient(flags)
+    const chatID = await resolveChatID(client, flags.chat, { pick: flags.pick })
+
+    // merge and mergedIntoChatID are not in the SDK's Chat type yet.
     const chat = await client.chats.retrieve(chatID, { maxParticipantCount: 0 }) as { id: string; merge?: unknown; mergedIntoChatID?: string }
     if (chat.merge) throw usageError(`${chat.id} is a merged chat, which does not use a private name. Rename it with: beeper chats rename --chat '${chat.id}' --title <name>`)
     if (chat.mergedIntoChatID) throw usageError(`${chat.id} is part of merged chat ${chat.mergedIntoChatID}, which does not use a private name. Rename the merged chat with: beeper chats rename --chat '${chat.mergedIntoChatID}' --title <name>`)
