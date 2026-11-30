@@ -56,15 +56,15 @@ describe('chats create', () => {
     })
   }, 20_000)
 
-  it('sends messageText only when --message is passed, and --type group works with one participant', async () => {
+  it('sends messageText only when --message is passed', async () => {
     await withServer(async (origin, requests) => {
-      expect((await create(origin, '--account', 'net-main', '--participant', 'user-1', '--type', 'group', '--message', 'hello')).code).toBe(0)
-      expect(requests[0]!.body).toEqual({ accountID: 'net-main', participantIDs: ['user-1'], type: 'group', messageText: 'hello' })
+      expect((await create(origin, '--account', 'net-main', '--participant', 'user-1', '--message', 'hello')).code).toBe(0)
+      expect(requests[0]!.body).toEqual({ accountID: 'net-main', participantIDs: ['user-1'], type: 'single', messageText: 'hello' })
     })
   }, 20_000)
 
   it.each([
-    [['--account', 'net-main', '--participant', 'user-1', '--participant', 'user-2', '--type', 'single'], /exactly one --participant/],
+    [['--account', 'net-main', '--participant', 'user-1', '--message', ' '], /--message cannot be empty/],
     [['--account', 'nope', '--participant', 'user-1'], /No account matches/],
     [['--account', 'net-main', '--participant', 'user-1', '--read-only'], /read-only/],
   ])('rejects %j without creating a chat', async (args, message) => {

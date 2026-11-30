@@ -16,8 +16,7 @@ export default class ChatsCreate extends BeeperCommand {
   ]
   static override flags = {
     account: Flags.string({ required: true, description: 'Account selector (ID, network, bridge, or user identity)' }),
-    participant: Flags.string({ required: true, multiple: true, description: 'Participant user ID on that account. Repeat for a group chat.' }),
-    type: Flags.string({ options: ['single', 'group'], description: 'Chat type. Defaults to single for one participant and group for several.' }),
+    participant: Flags.string({ required: true, multiple: true, description: 'Participant user ID on that account. One makes a direct chat; repeat it for a group chat.' }),
     title: Flags.string({ description: 'Title for a group chat' }),
     message: Flags.string({ description: 'First message, for networks that need one to create the chat. Nothing is sent without this flag.' }),
   }
@@ -26,12 +25,11 @@ export default class ChatsCreate extends BeeperCommand {
     const { flags } = await this.parse(ChatsCreate)
     ensureWritable(flags)
     const participantIDs = Array.from(new Set(flags.participant))
-    const type = (flags.type ?? (participantIDs.length === 1 ? 'single' : 'group')) as ChatCreateParams['type']
-    if (type === 'single' && participantIDs.length !== 1) throw usageError('A single chat takes exactly one --participant. Use --type group for several.')
+    if (flags.message !== undefined && !flags.message.trim()) throw usageError('--message cannot be empty. Leave it out to send nothing.')
 
     const client = await createClient(flags)
     const accountID = await resolveAccountID(client, flags.account)
-    const payload: ChatCreateParams = { accountID, participantIDs, type }
+    const payload: ChatCreateParams = { accountID, participantIDs, type: participantIDs.length === 1 ? 'single' : 'group' }
     if (flags.title !== undefined) payload.title = flags.title
     if (flags.message !== undefined) payload.messageText = flags.message
     await printData(await client.chats.create(payload), flags.json ? 'json' : 'human')

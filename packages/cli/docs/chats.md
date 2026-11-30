@@ -11,7 +11,7 @@ beeper chats list [--account SEL]... [--archived] [--pinned] [--muted] [--unread
 beeper chats search <query> [--account SEL]... [--limit N] [--ids]
 beeper chats show     --chat SEL [--max-participants N] [--pick N]
 beeper chats start    <user> [--account SEL] [--title TEXT]
-beeper chats create   --account SEL --participant ID... [--type single|group] [--title TEXT] [--message TEXT]
+beeper chats create   --account SEL --participant ID... [--title TEXT] [--message TEXT]
 beeper chats archive | unarchive          --chat SEL [--pick N]
 beeper chats pin     | unpin              --chat SEL [--pick N]
 beeper chats mute    | unmute             --chat SEL [--pick N]
@@ -33,7 +33,7 @@ beeper chats focus        --chat SEL [--message MSG_ID] [--draft TEXT] [--attach
 - All `--chat` flags accept a Beeper chat ID, a local chat ID, the exact title, or search text.
 - Ambiguous matches return numbered choices; pass `--pick N` to select one.
 - `chats list` filters compose: e.g. `--unread --no-muted --pinned` returns only pinned, unread, non-muted chats.
-- `chats start` looks a person up and opens a direct chat. `chats create` skips the lookup and takes participant IDs you already have, for one person or a group; use it when `chats start` cannot resolve the person on that account. It sends no message unless you pass `--message`.
+- `chats start` looks a person up and opens a direct chat. `chats create` skips the lookup and takes participant IDs you already have, one for a direct chat or several for a group; use it when `chats start` cannot resolve the person on that account. It sends no message unless you pass `--message`.
 - `chats mute` is currently boolean — the Desktop API does not yet expose a mute duration.
 - `chats focus` opens Beeper Desktop on the selected chat (and optionally scrolls to a message or prefills the composer).
 - `chats disappear --seconds 0` turns disappearing messages off.

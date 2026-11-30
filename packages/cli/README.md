@@ -1471,9 +1471,8 @@ Flags:
 | --- | --- | --- |
 | `--account=<value>` | option | Account selector (ID, network, bridge, or user identity) Required. |
 | `--message=<value>` | option | First message, for networks that need one to create the chat. Nothing is sent without this flag. |
-| `--participant=<value>...` | option | Participant user ID on that account. Repeat for a group chat. Required. |
+| `--participant=<value>...` | option | Participant user ID on that account. One makes a direct chat; repeat it for a group chat. Required. |
 | `--title=<value>` | option | Title for a group chat |
-| `--type=<single\|group>` | option | Chat type. Defaults to single for one participant and group for several. |
 
 Examples:
 
