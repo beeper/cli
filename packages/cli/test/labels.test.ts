@@ -84,6 +84,18 @@ describe('labels create', () => {
     })
   }, 20_000)
 
+  it('trims the name and rejects an empty one', async () => {
+    await withServer(async (origin, requests) => {
+      expect((await cli(origin, 'create', '  Family ')).code).toBe(0)
+      expect(requests).toEqual([createRoom([])])
+
+      const empty = await cli(origin, 'create', '  ')
+      expect(empty.code).toBe(2)
+      expect(empty.stderr).toMatch(/cannot be empty/)
+      expect(requests).toHaveLength(1)
+    })
+  }, 20_000)
+
   it('surfaces the server error and does not retry', async () => {
     await withServer(async (origin, requests) => {
       const result = await cli(origin, 'create', 'Family')

@@ -1,6 +1,7 @@
 import { Args, Flags } from '@oclif/core'
 import { BeeperCommand, ensureWritable } from '../../lib/command.js'
 import { createClient } from '../../lib/client.js'
+import { usageError } from '../../lib/errors.js'
 import { printSuccess } from '../../lib/output.js'
 import { resolveChatID } from '../../lib/resolve.js'
 
@@ -18,6 +19,8 @@ export default class LabelsCreate extends BeeperCommand {
   async run(): Promise<void> {
     const { args, flags } = await this.parse(LabelsCreate)
     ensureWritable(flags)
+    const name = args.name.trim()
+    if (!name) throw usageError('Label name cannot be empty.')
     const client = await createClient(flags)
 
     const chatIDs: string[] = []
@@ -33,7 +36,7 @@ export default class LabelsCreate extends BeeperCommand {
       body: {
         creation_content: { type: 'm.space', 'com.beeper.label': true },
         initial_state: [
-          { type: 'm.room.name', state_key: '', content: { name: args.name } },
+          { type: 'm.room.name', state_key: '', content: { name } },
           ...chatIDs.map(id => ({ type: 'm.space.child', state_key: id, content: { via: ['beeper.com'] } })),
         ],
         preset: 'private_chat',
@@ -41,6 +44,6 @@ export default class LabelsCreate extends BeeperCommand {
       },
       maxRetries: 0,
     })
-    await printSuccess({ message: `Label created: ${args.name}`, detail: labelID, data: { id: labelID, name: args.name, chatIDs } }, flags.json ? 'json' : 'human')
+    await printSuccess({ message: `Label created: ${name}`, detail: labelID, data: { id: labelID, name, chatIDs } }, flags.json ? 'json' : 'human')
   }
 }
