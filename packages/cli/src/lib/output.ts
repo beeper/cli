@@ -55,6 +55,15 @@ export async function collectPage<T>(iterable: AsyncIterable<T>, limit?: number)
   return items
 }
 
+/**
+ * --merged / --no-merged chat filter. A merged chat carries `merge`; its members carry
+ * `mergedIntoChatID`. --no-merged drops both, leaving chats no merge involves.
+ */
+export function matchesMerged(chat: Record<string, unknown>, merged: boolean | undefined): boolean {
+  if (merged === undefined) return true
+  return merged ? Boolean(chat.merge) : !chat.merge && !chat.mergedIntoChatID
+}
+
 export function printIDs(values: unknown[]): void {
   for (const value of values) {
     if (!value || typeof value !== 'object') continue
