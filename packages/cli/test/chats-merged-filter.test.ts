@@ -8,7 +8,7 @@ const chat = (id: string, extra: Record<string, unknown> = {}) => ({ id, account
 // Two pages, so a filter has to keep paging to find its matches.
 const pages = [
   [chat('!plain1:beeper.local'), chat('!member:beeper.local', { mergedIntoChatID: '!merged:beeper.com' })],
-  [chat('!merged:beeper.com', { merge: { chatIDs: ['!member:beeper.local', '!other:beeper.local'] } }), chat('!plain2:beeper.local')],
+  [chat('!merged:beeper.com', { merge: { chatIDs: ['!member:beeper.local', '!other:beeper.local'] } }), chat('!plain2:beeper.local', { isPinned: true })],
 ]
 
 async function ids(command: 'list' | 'search', ...args: string[]): Promise<{ ids: string[]; cursors: Array<string | null> }> {
@@ -58,5 +58,11 @@ describe.each(['list', 'search'] as const)('chats %s merged filter', command => 
     const result = await ids(command, '--no-merged', '--limit', '1')
     expect(result.ids).toEqual(['!plain1:beeper.local'])
     expect(result.cursors).toEqual([null])
+  }, 20_000)
+})
+
+describe('chats list merged filter', () => {
+  it('composes with the other state filters', async () => {
+    expect((await ids('list', '--no-merged', '--pinned')).ids).toEqual(['!plain2:beeper.local'])
   }, 20_000)
 })

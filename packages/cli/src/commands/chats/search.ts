@@ -1,7 +1,7 @@
 import { Args, Flags } from '@oclif/core'
 import { BeeperCommand } from '../../lib/command.js'
 import { createClient } from '../../lib/client.js'
-import { matchesMerged, printIDs, printList } from '../../lib/output.js'
+import { collectPage, matchesMerged, printIDs, printList } from '../../lib/output.js'
 import { resolveAccountIDs } from '../../lib/resolve.js'
 
 export default class ChatsSearch extends BeeperCommand {
@@ -17,15 +17,8 @@ export default class ChatsSearch extends BeeperCommand {
     const { args, flags } = await this.parse(ChatsSearch)
     const client = await createClient(flags)
     const accountIDs = await resolveAccountIDs(client, flags.account, { allowMultiplePerInput: true })
-    const items: Array<Record<string, unknown>> = []
-    if (flags.limit > 0) {
-      for await (const item of client.chats.search({ query: args.query, accountIDs })) {
-        const row = item as unknown as Record<string, unknown>
-        if (matchesMerged(row, flags.merged)) items.push(row)
-        if (items.length >= flags.limit) break
-      }
-    }
+    const items = await collectPage(client.chats.search({ query: args.query, accountIDs }), flags.limit, chat => matchesMerged(chat as unknown as Record<string, unknown>, flags.merged))
     if (flags.ids) printIDs(items)
-    else await printList(items, flags.json ? 'json' : 'human', { title: 'No chats matched', subtitle: `Nothing found for "${args.query}".` })
+    else await printList(items, flags.json ? 'json' : 'human', { title: 'No chats matched', subtitle: flags.merged === undefined ? `Nothing found for "${args.query}".` : `Nothing found for "${args.query}" with that merged filter.` })
   }
 }
