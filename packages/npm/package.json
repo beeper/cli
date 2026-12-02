@@ -1,6 +1,6 @@
 {
   "name": "beeper-cli",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "description": "Beeper CLI binary launcher",
   "license": "MIT",
   "repository": {
