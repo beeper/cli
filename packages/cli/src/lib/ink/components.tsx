@@ -222,6 +222,7 @@ export const ChatDetail: React.FC<RowProps<RecordValue>> = ({ item: chat }) => {
   const mentions = Number(chat.unreadMentionsCount ?? 0)
   const participants = chat.participants && typeof chat.participants === 'object' ? chat.participants as RecordValue : undefined
   const items = Array.isArray(participants?.items) ? participants!.items as RecordValue[] : []
+  const mergedChatIDs = Array.isArray((chat.merge as RecordValue | undefined)?.chatIDs) ? (chat.merge as RecordValue).chatIDs as string[] : []
   const network = stringValue(chat.network)
   const tint = bridgeColor(network)
 
@@ -240,6 +241,8 @@ export const ChatDetail: React.FC<RowProps<RecordValue>> = ({ item: chat }) => {
       {chat.type ? <KV label="type" value={String(chat.type)} tone="muted" /> : null}
       {chat.lastActivity ? <KV label="last" value={formatTime(chat.lastActivity) ?? String(chat.lastActivity)} tone="muted" /> : null}
       {unread > 0 && <KV label="unread" value={`${unread}${mentions > 0 ? ` (${mentions} @)` : ''}`} />}
+      {mergedChatIDs.length > 0 && <KV label="merges" value={mergedChatIDs.join(', ')} tone="muted" />}
+      {chat.mergedIntoChatID ? <KV label="merged into" value={String(chat.mergedIntoChatID)} tone="muted" /> : null}
       {participants && (
         <KV label="people" value={participantsSummary(participants) ?? `${items.length}`} tone="muted" />
       )}
