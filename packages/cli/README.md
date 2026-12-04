@@ -211,7 +211,7 @@ WhatsApp, Telegram, Discord, iMessage, and the rest show up under `accounts list
 | **Setup + install** | [setup](docs/setup.md) · [auth](docs/auth.md) | `setup` · `install desktop` · `install server` · `verify` · `status` · `doctor` · `auth status` |
 | **Targets** | [targets](docs/targets.md) | `targets list` · `targets add desktop` · `targets add server` · `targets add remote` · `targets use` · `targets status` · `targets logs` |
 | **Bridges + accounts** | [accounts](docs/accounts.md) | `bridges list` · `bridges show` · `accounts list` · `accounts add` · `accounts show` · `accounts use` · `accounts remove` |
-| **Chats** | [chats](docs/chats.md) | `chats list` · `chats search` · `chats show` · `chats start` · `chats archive` · `chats pin` · `chats mute` · `chats priority` · `chats remind` · `chats rename` · `chats draft` · `chats focus` |
+| **Chats** | [chats](docs/chats.md) | `chats list` · `chats search` · `chats show` · `chats start` · `chats create` · `chats archive` · `chats pin` · `chats mute` · `chats priority` · `chats remind` · `chats rename` · `chats draft` · `chats focus` |
 | **Messages** | [messages](docs/messages.md) · [send](docs/send.md) · [presence](docs/presence.md) | `messages list` · `messages search` · `messages export` · `send text` · `send file` · `send sticker` · `send voice` · `send react` · `presence` |
 | **Contacts + media** | [contacts](docs/contacts.md) · [media](docs/media.md) · [export](docs/export.md) | `contacts list` · `contacts search` · `media download` · `export` |
 | **Automation** | [watch](docs/watch.md) · [rpc](docs/rpc.md) · [api](docs/api.md) | `watch` · `watch --webhook` · `rpc` · `man` · `api get` · `api post` · `api request` |
@@ -367,6 +367,7 @@ First-party optional plugins:
 | `chats search` | Search chats |
 | `chats show` | Show chat details |
 | `chats start` | Start a chat |
+| `chats create` | Create a chat from participant IDs |
 | `chats archive` | Archive a chat |
 | `chats unarchive` | Unarchive a chat |
 | `chats pin` | Pin a chat |
@@ -1451,6 +1452,33 @@ Examples:
 ```sh
 beeper chats start +15551234567
 beeper chats start @alice:beeper.com --title "Alice"
+```
+
+Global flags: `--base-url`, `--target`, `--debug`, `--events`, `--full`, `--json`, `--quiet`, `--read-only`, `--timeout`, `--yes`.
+
+### `beeper chats create`
+Create a chat from participant IDs
+
+```sh
+beeper chats create
+```
+
+Create a direct or group chat from participant IDs. Returns the created chat. Use this when you already know the participant IDs on the account; `beeper chats start` looks a person up by name, phone number, or email instead.
+
+Flags:
+
+| Flag | Type | Description |
+| --- | --- | --- |
+| `--account=<value>` | option | Account selector (ID, network, bridge, or user identity) Required. |
+| `--message=<value>` | option | First message, for networks that need one to create the chat. Nothing is sent without this flag. |
+| `--participant=<value>...` | option | Participant user ID on that account. One makes a direct chat; repeat it for a group chat. Required. |
+| `--title=<value>` | option | Title for a group chat |
+
+Examples:
+
+```sh
+beeper chats create --account whatsapp-main --participant <userID>
+beeper chats create --account whatsapp-main --participant <userID> --participant <userID> --title "Trip"
 ```
 
 Global flags: `--base-url`, `--target`, `--debug`, `--events`, `--full`, `--json`, `--quiet`, `--read-only`, `--timeout`, `--yes`.

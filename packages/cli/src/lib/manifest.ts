@@ -255,6 +255,14 @@ export const commandManifest: ManifestCommand[] = [
     examples: ['beeper chats start +15551234567', 'beeper chats start @alice:beeper.com --title "Alice"'],
   },
   {
+    command: 'chats create',
+    description: 'Create a chat from participant IDs',
+    examples: [
+      'beeper chats create --account whatsapp-main --participant <userID>',
+      'beeper chats create --account whatsapp-main --participant <userID> --participant <userID> --title "Trip"',
+    ],
+  },
+  {
     command: 'chats archive',
     description: 'Archive a chat',
     examples: ['beeper chats archive --chat 10313'],
