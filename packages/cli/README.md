@@ -211,7 +211,7 @@ WhatsApp, Telegram, Discord, iMessage, and the rest show up under `accounts list
 | **Setup + install** | [setup](docs/setup.md) · [auth](docs/auth.md) | `setup` · `install desktop` · `install server` · `verify` · `status` · `doctor` · `auth status` |
 | **Targets** | [targets](docs/targets.md) | `targets list` · `targets add desktop` · `targets add server` · `targets add remote` · `targets use` · `targets status` · `targets logs` |
 | **Bridges + accounts** | [accounts](docs/accounts.md) | `bridges list` · `bridges show` · `accounts list` · `accounts add` · `accounts show` · `accounts use` · `accounts remove` |
-| **Chats** | [chats](docs/chats.md) | `chats list` · `chats search` · `chats show` · `chats start` · `chats archive` · `chats pin` · `chats mute` · `chats priority` · `chats remind` · `chats rename` · `chats draft` · `chats focus` |
+| **Chats** | [chats](docs/chats.md) · [labels](docs/labels.md) | `chats list` · `chats search` · `chats show` · `chats start` · `chats archive` · `chats pin` · `chats mute` · `chats priority` · `chats remind` · `chats rename` · `chats draft` · `chats focus` · `labels create` · `labels delete` |
 | **Messages** | [messages](docs/messages.md) · [send](docs/send.md) · [presence](docs/presence.md) | `messages list` · `messages search` · `messages export` · `send text` · `send file` · `send sticker` · `send voice` · `send react` · `presence` |
 | **Contacts + media** | [contacts](docs/contacts.md) · [media](docs/media.md) · [export](docs/export.md) | `contacts list` · `contacts search` · `media download` · `export` |
 | **Automation** | [watch](docs/watch.md) · [rpc](docs/rpc.md) · [api](docs/api.md) | `watch` · `watch --webhook` · `rpc` · `man` · `api get` · `api post` · `api request` |
@@ -385,6 +385,8 @@ First-party optional plugins:
 | `chats remind` | Set a chat reminder |
 | `chats unremind` | Clear a chat reminder |
 | `chats focus` | Focus Beeper Desktop on a chat |
+| `labels create` | Create a chat label |
+| `labels delete` | Delete a chat label |
 | `messages list` | List chat messages |
 | `messages search` | Search messages across chats |
 | `messages show` | Show one message |
@@ -1870,6 +1872,59 @@ Examples:
 
 ```sh
 beeper chats focus --chat 10313
+```
+
+Global flags: `--base-url`, `--target`, `--debug`, `--events`, `--full`, `--json`, `--quiet`, `--read-only`, `--timeout`, `--yes`.
+
+### `beeper labels create`
+Create a chat label
+
+```sh
+beeper labels create <name>
+```
+
+Chats cannot be added to or removed from a label afterwards, because the Desktop API does not expose that yet. Pass every chat with --chat when you create the label, or add them in Beeper Desktop.
+
+Arguments:
+
+| Name | Required | Description |
+| --- | --- | --- |
+| `name` | yes | Label name |
+
+Flags:
+
+| Flag | Type | Description |
+| --- | --- | --- |
+| `--chat=<value>...` | option | Chat to put in the label (ID, local ID, title, or search text). Repeat for each chat. |
+
+Examples:
+
+```sh
+beeper labels create Work
+beeper labels create Work --chat 10313 --chat 8951
+```
+
+Global flags: `--base-url`, `--target`, `--debug`, `--events`, `--full`, `--json`, `--quiet`, `--read-only`, `--timeout`, `--yes`.
+
+### `beeper labels delete`
+Delete a chat label
+
+```sh
+beeper labels delete <label>
+```
+
+Deletes the label only. The chats in it are not changed.
+
+Arguments:
+
+| Name | Required | Description |
+| --- | --- | --- |
+| `label` | yes | Label ID or exact name |
+
+Examples:
+
+```sh
+beeper labels delete Work
 ```
 
 Global flags: `--base-url`, `--target`, `--debug`, `--events`, `--full`, `--json`, `--quiet`, `--read-only`, `--timeout`, `--yes`.

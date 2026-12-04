@@ -357,6 +357,16 @@ export const commandManifest: ManifestCommand[] = [
     examples: ['beeper chats focus --chat 10313'],
   },
   {
+    command: 'labels create',
+    description: 'Create a chat label',
+    examples: ['beeper labels create Work', 'beeper labels create Work --chat 10313 --chat 8951'],
+  },
+  {
+    command: 'labels delete',
+    description: 'Delete a chat label',
+    examples: ['beeper labels delete Work'],
+  },
+  {
     command: 'messages list',
     description: 'List chat messages',
     examples: [

@@ -94,6 +94,9 @@
       "contacts": {
         "description": "List, search, and inspect contacts"
       },
+      "labels": {
+        "description": "Create and delete chat labels"
+      },
       "media": {
         "description": "Download message media"
       },
