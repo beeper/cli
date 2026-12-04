@@ -222,6 +222,7 @@ export const ChatDetail: React.FC<RowProps<RecordValue>> = ({ item: chat }) => {
   const mentions = Number(chat.unreadMentionsCount ?? 0)
   const participants = chat.participants && typeof chat.participants === 'object' ? chat.participants as RecordValue : undefined
   const items = Array.isArray(participants?.items) ? participants!.items as RecordValue[] : []
+  const labels = (Array.isArray(chat.labels) ? chat.labels as RecordValue[] : []).map(label => stringValue(label.name) ?? String(label.id))
   const network = stringValue(chat.network)
   const tint = bridgeColor(network)
 
@@ -240,6 +241,7 @@ export const ChatDetail: React.FC<RowProps<RecordValue>> = ({ item: chat }) => {
       {chat.type ? <KV label="type" value={String(chat.type)} tone="muted" /> : null}
       {chat.lastActivity ? <KV label="last" value={formatTime(chat.lastActivity) ?? String(chat.lastActivity)} tone="muted" /> : null}
       {unread > 0 && <KV label="unread" value={`${unread}${mentions > 0 ? ` (${mentions} @)` : ''}`} />}
+      {labels.length > 0 && <KV label="labels" value={labels.join(', ')} tone="muted" />}
       {participants && (
         <KV label="people" value={participantsSummary(participants) ?? `${items.length}`} tone="muted" />
       )}
