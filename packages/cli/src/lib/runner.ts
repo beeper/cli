@@ -8,8 +8,12 @@ export type RunResult = {
 }
 
 export async function runCli(args: string[], options: { inherit?: boolean } = {}): Promise<RunResult> {
-  const child = spawn(process.execPath, [process.argv[1]!, ...args], {
-    env: process.env,
+  const isCompiled = Boolean((globalThis as { __BEEPER_CLI_COMPILED__?: boolean }).__BEEPER_CLI_COMPILED__)
+  const spawnArgs = isCompiled ? args : [process.argv[1]!, ...args]
+  const env = { ...process.env }
+  delete env.BEEPER_CLI_INTERNAL_HELPERS
+  const child = spawn(process.execPath, spawnArgs, {
+    env,
     stdio: [options.inherit ? 'inherit' : 'ignore', options.inherit ? 'inherit' : 'pipe', options.inherit ? 'inherit' : 'pipe'],
   })
 
