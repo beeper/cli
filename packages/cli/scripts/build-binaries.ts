@@ -29,6 +29,10 @@ for (const target of targets) {
     compile: {
       outfile,
       target,
+      autoloadDotenv: false,
+      autoloadBunfig: false,
+      autoloadTsconfig: false,
+      autoloadPackageJson: false,
     },
     minify: true,
     sourcemap: 'linked',
@@ -70,6 +74,8 @@ async function buildPayload() {
     await cp(join(root, 'scripts', 'prepare-desktop-api.ts'), join(workDir, 'scripts', 'prepare-desktop-api.ts'))
     await run('bun', ['install', '--production'], { cwd: workDir })
     await run('bun', ['scripts/prepare-desktop-api.ts'], { cwd: workDir })
+    await writeFile(join(workDir, 'bunfig.toml'), 'env = false\n')
+    await writeFile(join(workDir, 'tsconfig.json'), '{}\n')
     await rm(payloadArchive, { force: true })
     await run('tar', ['-czf', payloadArchive, '-C', workDir, '.'], { cwd: root })
   } finally {
