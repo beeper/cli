@@ -6,6 +6,7 @@ if (isBinaryBootstrap) {
   delete process.env.BUN_BE_BUN
   delete process.env.BEEPER_CLI_BINARY_BOOTSTRAP
   delete process.env.BEEPER_CLI_USER_CWD
+  process.env.BEEPER_CLI_INTERNAL_HELPERS = '1'
   globalThis.__BEEPER_CLI_COMPILED__ = true
   if (userCwd) process.chdir(userCwd)
 }
