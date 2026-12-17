@@ -313,6 +313,16 @@ export const commandManifest: ManifestCommand[] = [
     examples: ['beeper chats rename --chat 10313 --title "Family"'],
   },
   {
+    command: 'chats merge',
+    description: 'Merge 1:1 chats with the same person into one chat',
+    examples: ['beeper chats merge --chat 10313 --chat 8951', 'beeper chats merge --chat 10313 --chat 8951 --title "Alice"'],
+  },
+  {
+    command: 'chats unmerge',
+    description: 'Split a merged chat back into its separate chats',
+    examples: ['beeper chats unmerge --chat 10313'],
+  },
+  {
     command: 'chats description',
     description: 'Set a chat description',
     examples: [
