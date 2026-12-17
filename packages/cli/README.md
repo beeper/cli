@@ -1359,6 +1359,7 @@ Flags:
 | `--ids` | boolean | Print preferred chat selectors, using numeric local chat IDs when available |
 | `--limit=<value>` | option | Maximum chats to print Default: 20 |
 | `--low-priority` | boolean | Only Low Priority chats (--no-low-priority to exclude) |
+| `--merged` | boolean | Only merged chats (--no-merged for chats that are neither merged nor part of a merged chat) |
 | `--muted` | boolean | Only muted chats (--no-muted to exclude) |
 | `--pinned` | boolean | Only pinned chats (--no-pinned to exclude) |
 | `--unread` | boolean | Only chats with unread messages (--no-unread to exclude) |
@@ -1369,6 +1370,7 @@ Examples:
 beeper chats list
 beeper chats list --pinned --limit 50
 beeper chats list --unread --no-muted --json
+beeper chats list --merged
 ```
 
 Global flags: `--base-url`, `--target`, `--debug`, `--events`, `--full`, `--json`, `--quiet`, `--read-only`, `--timeout`, `--yes`.
@@ -1393,11 +1395,13 @@ Flags:
 | `--account=<value>...` | option | Limit to Account ID, network, bridge, or account user |
 | `--ids` | boolean | Print preferred chat selectors, using numeric local chat IDs when available |
 | `--limit=<value>` | option | Maximum chats to print Default: 20 |
+| `--merged` | boolean | Only merged chats (--no-merged for chats that are neither merged nor part of a merged chat) |
 
 Examples:
 
 ```sh
 beeper chats search Family
+beeper chats search Alice --no-merged
 ```
 
 Global flags: `--base-url`, `--target`, `--debug`, `--events`, `--full`, `--json`, `--quiet`, `--read-only`, `--timeout`, `--yes`.

@@ -45,14 +45,25 @@ export async function printList(
   await renderList(value as RecordValue[], empty)
 }
 
-export async function collectPage<T>(iterable: AsyncIterable<T>, limit?: number): Promise<T[]> {
+export async function collectPage<T>(iterable: AsyncIterable<T>, limit?: number, keep?: (item: T) => boolean): Promise<T[]> {
   if (limit !== undefined && limit <= 0) return []
   const items: T[] = []
   for await (const item of iterable) {
+    if (keep && !keep(item)) continue
     items.push(item)
     if (limit !== undefined && items.length >= limit) break
   }
   return items
+}
+
+/**
+ * --merged / --no-merged chat filter. A merged chat carries `merge`; its members carry
+ * `mergedIntoChatID`. --no-merged drops both, leaving chats no merge involves. Any `merge`
+ * object counts as merged, whatever its members.
+ */
+export function matchesMerged(chat: Record<string, unknown>, merged: boolean | undefined): boolean {
+  if (merged === undefined) return true
+  return merged ? Boolean(chat.merge) : !chat.merge && !chat.mergedIntoChatID
 }
 
 export function printIDs(values: unknown[]): void {
