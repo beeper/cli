@@ -1686,18 +1686,24 @@ Rename a chat
 beeper chats rename
 ```
 
+With --for-me the name is private to you, like "Edit for Me" in Beeper Desktop, and the chat keeps its name for everyone else. Merged chats and their members do not use a private name; rename a merged chat without --for-me.
+
 Flags:
 
 | Flag | Type | Description |
 | --- | --- | --- |
 | `--chat=<value>` | option | Chat selector (ID, local ID, title, or search text) Required. |
+| `--clear` | boolean | With --for-me, remove your private name for the chat |
+| `--for-me` | boolean | Set a name only you see instead of renaming the chat for everyone |
 | `--pick=<value>` | option | Pick the Nth result when the selector is ambiguous (1-indexed) |
-| `--title=<value>` | option | New chat title Required. |
+| `--title=<value>` | option | New chat title |
 
 Examples:
 
 ```sh
 beeper chats rename --chat 10313 --title "Family"
+beeper chats rename --chat 10313 --for-me --title "Alice (work)"
+beeper chats rename --chat 10313 --for-me --clear
 ```
 
 Global flags: `--base-url`, `--target`, `--debug`, `--events`, `--full`, `--json`, `--quiet`, `--read-only`, `--timeout`, `--yes`.
