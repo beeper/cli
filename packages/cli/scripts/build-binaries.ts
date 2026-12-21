@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { createHash } from 'node:crypto'
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -62,22 +63,43 @@ async function hashFile(path) {
 }
 
 async function buildPayload() {
+  const repoRoot = join(root, '..', '..')
   const workDir = await mkdtemp(join(tmpdir(), 'beeper-cli-payload-'))
   try {
-    await cp(join(root, 'package.json'), join(workDir, 'package.json'))
-    await cp(join(root, 'bin'), join(workDir, 'bin'), { recursive: true })
-    await mkdir(join(workDir, 'scripts'), { recursive: true })
-    await cp(join(root, 'dist'), join(workDir, 'dist'), {
+    const installDir = join(workDir, 'workspace')
+    const payloadDir = join(workDir, 'payload')
+    await mkdir(installDir, { recursive: true })
+    await cp(join(repoRoot, 'package.json'), join(installDir, 'package.json'))
+    await cp(join(repoRoot, 'bun.lock'), join(installDir, 'bun.lock'))
+    const workspacePackages = new Set()
+    const packagesDir = join(repoRoot, 'packages')
+    for (const entry of await readdir(packagesDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue
+      const pkgPath = join(packagesDir, entry.name, 'package.json')
+      if (!existsSync(pkgPath)) continue
+      const workspacePkg = JSON.parse(await readFile(pkgPath, 'utf8'))
+      if (workspacePkg.name) workspacePackages.add(join(installDir, 'node_modules', workspacePkg.name))
+      await mkdir(join(installDir, 'packages', entry.name), { recursive: true })
+      await cp(pkgPath, join(installDir, 'packages', entry.name, 'package.json'))
+    }
+    await run('bun', ['install', '--production', '--frozen-lockfile', '--linker=hoisted'], { cwd: installDir })
+
+    await mkdir(payloadDir, { recursive: true })
+    await cp(join(root, 'package.json'), join(payloadDir, 'package.json'))
+    await cp(join(root, 'bin'), join(payloadDir, 'bin'), { recursive: true })
+    await cp(join(root, 'dist'), join(payloadDir, 'dist'), {
       recursive: true,
       filter: source => !source.includes('/dist/bin/') && source !== payloadArchive,
     })
-    await cp(join(root, 'scripts', 'prepare-desktop-api.ts'), join(workDir, 'scripts', 'prepare-desktop-api.ts'))
-    await run('bun', ['install', '--production'], { cwd: workDir })
-    await run('bun', ['scripts/prepare-desktop-api.ts'], { cwd: workDir })
-    await writeFile(join(workDir, 'bunfig.toml'), 'env = false\n\n[install]\nauto = "disable"\n')
-    await writeFile(join(workDir, 'tsconfig.json'), '{}\n')
+    await cp(join(installDir, 'node_modules'), join(payloadDir, 'node_modules'), {
+      recursive: true,
+      verbatimSymlinks: true,
+      filter: source => !workspacePackages.has(source),
+    })
+    await writeFile(join(payloadDir, 'bunfig.toml'), 'env = false\n\n[install]\nauto = "disable"\n')
+    await writeFile(join(payloadDir, 'tsconfig.json'), '{}\n')
     await rm(payloadArchive, { force: true })
-    await run('tar', ['-czf', payloadArchive, '-C', workDir, '.'], { cwd: root })
+    await run('tar', ['-czf', payloadArchive, '-C', payloadDir, '.'], { cwd: root })
   } finally {
     await rm(workDir, { recursive: true, force: true })
   }

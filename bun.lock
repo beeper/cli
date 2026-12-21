@@ -18,12 +18,12 @@
     },
     "packages/cli": {
       "name": "@beeper/cli",
-      "version": "0.6.1",
+      "version": "0.6.6",
       "bin": {
         "beeper": "bin/run.js",
       },
       "dependencies": {
-        "@beeper/desktop-api": "github:beeper/desktop-api-js#next",
+        "@beeper/desktop-api": "6.0.0",
         "@oclif/core": "^4.11.2",
         "@oclif/plugin-autocomplete": "^3.2.49",
         "@oclif/plugin-help": "^6.2.48",
@@ -59,15 +59,12 @@
     },
     "packages/npm": {
       "name": "beeper-cli",
-      "version": "0.6.1",
+      "version": "0.6.6",
       "bin": {
-        "beeper": "./bin/beeper.js",
+        "beeper": "bin/beeper.js",
       },
     },
   },
-  "trustedDependencies": [
-    "@beeper/desktop-api",
-  ],
   "packages": {
     "@alcalzone/ansi-tokenize": ["@alcalzone/ansi-tokenize@0.3.0", "", { "dependencies": { "ansi-styles": "6.2.3", "is-fullwidth-code-point": "5.1.0" } }, "sha512-p+CMKJ93HFmLkjXKlXiVGlMQEuRb6H0MokBSwUsX+S6BRX8eV5naFZpQJFfJHjRZY0Hmnqy1/r6UWl3x+19zYA=="],
 
@@ -89,7 +86,7 @@
 
     "@beeper/cli-plugin-cloudflare": ["@beeper/cli-plugin-cloudflare@workspace:packages/cli-plugin-cloudflare"],
 
-    "@beeper/desktop-api": ["@beeper/desktop-api@github:beeper/desktop-api-js#b9c1714", {}, "beeper-desktop-api-js-b9c1714", "sha512-Qlxz1R4ppJd6vPuzgKhJqEC2WpNPtdi6n9ONieX6S5mAC0wyWUjZP/SogeTcbDf8vQ2Sl+ET4lzRN4ZcKHkqww=="],
+    "@beeper/desktop-api": ["@beeper/desktop-api@6.0.0", "", {}, "sha512-dpFltNVoUg4gKwFp/czJwA1PAxiBOOmcwJTlTyXOaBgGE0dMbneoHaKcFU3dfSQ48qwHZpM0lT5uetW+Qyx/uA=="],
 
     "@changesets/apply-release-plan": ["@changesets/apply-release-plan@7.1.1", "", { "dependencies": { "@changesets/config": "3.1.4", "@changesets/get-version-range-type": "0.4.0", "@changesets/git": "3.0.4", "@changesets/should-skip-package": "0.1.2", "@changesets/types": "6.1.0", "@manypkg/get-packages": "1.1.3", "detect-indent": "6.1.0", "fs-extra": "7.0.1", "lodash.startcase": "4.4.0", "outdent": "0.5.0", "prettier": "2.8.8", "resolve-from": "5.0.0", "semver": "7.8.0" } }, "sha512-9qPCm/rLx/xoOFXIHGB229+4GOL76S4MC+7tyOuTsR6+1jYlfFDQORdvwR5hDA6y4FL2BPt3qpbcQIS+dW85LA=="],
 
