@@ -1,6 +1,6 @@
 import { createInterface } from 'node:readline/promises'
 import { stdin as input, stdout as output } from 'node:process'
-import { getAccessToken, resolveTarget, updateTargetCache } from './targets.js'
+import { getAccessToken, resolveTarget, updateTargetCache, type Target } from './targets.js'
 import type { LoginRegisterResponse, LoginResponseResponse } from '@beeper/desktop-api/resources/app/login'
 import type { ResetCreateResponse } from '@beeper/desktop-api/resources/app/login/verification/recovery-key/reset'
 
@@ -13,9 +13,13 @@ export type AppRequestMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 export async function appRequest<T>(
   method: AppRequestMethod,
   path: string,
-  options: { baseURL?: string; body?: Record<string, unknown>; token?: string | false; target?: string } = {},
+  options: { baseURL?: string; body?: Record<string, unknown>; token?: string | false; target?: string | Target } = {},
 ): Promise<T> {
-  const target = await resolveTarget({ target: options.target, baseURL: options.baseURL })
+  const target = options.baseURL
+    ? await resolveTarget({ baseURL: options.baseURL })
+    : options.target && typeof options.target === 'object'
+      ? options.target
+      : await resolveTarget({ target: options.target })
   const baseURL = target.baseURL
   const token = options.token === false ? undefined : options.token ?? await getAccessToken(target)
   const headers: Record<string, string> = {}

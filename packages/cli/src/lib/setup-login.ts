@@ -60,7 +60,7 @@ async function persistSetupLogin(target: Target, data: AppLoginSuccess): Promise
   await writeTarget(target)
   await saveTargetAuth(target, auth)
   const [readiness, accounts] = await Promise.all([
-    evaluateReadiness({ baseURL: target.baseURL, target: target.id, token }),
+    evaluateReadiness({ target, token }),
     connectedAccountSummary(target, auth).catch(() => []),
   ])
   return { accounts, authSource: auth.source, readiness, target: publicTarget({ ...target, auth }) }

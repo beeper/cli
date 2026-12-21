@@ -149,7 +149,7 @@ export default class Setup extends BeeperCommand {
       }
     }
 
-    const readiness = await evaluateReadiness({ baseURL: target.baseURL, target: target.id })
+    const readiness = await evaluateReadiness({ target })
     if (readiness.state === 'target-unreachable' && target.type !== 'desktop') {
       if (flags.json || !process.stdin.isTTY) {
         await printData(currentTargetBrokenOutput(target, readiness), flags.json ? 'json' : 'human')
@@ -229,7 +229,7 @@ export default class Setup extends BeeperCommand {
       await this.setupEmail(target, flags)
       return
     }
-    const readiness = await evaluateReadiness({ baseURL: target.baseURL, target: target.id })
+    const readiness = await evaluateReadiness({ target })
     await printData({ target: publicTarget(target), readiness }, flags.json ? 'json' : 'human')
   }
 
@@ -461,7 +461,7 @@ async function setupOAuthTarget(target: Target, flags: SetupFlags, source?: Auth
   await writeTarget(target)
   await saveTargetAuth(target, auth)
   const [readiness, accounts] = await Promise.all([
-    evaluateReadiness({ baseURL: target.baseURL, target: target.id, token: auth.accessToken }),
+    evaluateReadiness({ target, token: auth.accessToken }),
     connectedAccountSummary(target, auth).catch(() => []),
   ])
   return { accounts, authSource, readiness, target: publicTarget({ ...target, auth }) }
@@ -566,10 +566,10 @@ async function launchAndPoll(target: Target, setupCmd: string, flags: SetupFlags
 
 async function pollReadiness(target: Target, timeoutMs: number): Promise<Readiness> {
   const started = Date.now()
-  let readiness = await evaluateReadiness({ baseURL: target.baseURL, target: target.id, token: false })
+  let readiness = await evaluateReadiness({ target, token: false })
   while (readiness.state === 'target-unreachable' && Date.now() - started < timeoutMs) {
     await new Promise(resolve => setTimeout(resolve, 500))
-    readiness = await evaluateReadiness({ baseURL: target.baseURL, target: target.id, token: false })
+    readiness = await evaluateReadiness({ target, token: false })
   }
   return readiness
 }
@@ -578,10 +578,11 @@ async function maybeDriveOnboarding(result: SetupResult, flags: SetupFlags): Pro
   if (flags.json || !process.stdin.isTTY) return result
   if (result.readiness.state !== 'needs-verification' && result.readiness.state !== 'verification-in-progress') return result
   process.stdout.write('Continuing verification...\n\n')
-  await driveVerification({ baseURL: result.target.baseURL, target: result.target.id, yes: flags.yes })
+  const ref = result.target.id === customTargetID ? { baseURL: result.target.baseURL } : { target: result.target.id }
+  await driveVerification({ ...ref, yes: flags.yes })
   return {
     ...result,
-    readiness: await evaluateReadiness({ baseURL: result.target.baseURL, target: result.target.id }),
+    readiness: await evaluateReadiness(ref),
     target: result.target,
   }
 }

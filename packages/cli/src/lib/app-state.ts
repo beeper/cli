@@ -1,6 +1,7 @@
 import type { AppSessionResponse } from '@beeper/desktop-api/resources/app'
 import type { QrConfirmScannedResponse, SASConfirmResponse, SASStartResponse, VerificationAcceptResponse, VerificationCreateResponse } from '@beeper/desktop-api/resources/app/verifications'
 import { appRequest, promptYesNo } from './app-api.js'
+import type { Target } from './targets.js'
 
 export type AppState = AppSessionResponse
 
@@ -36,15 +37,16 @@ export function nextAppStep(state: AppState, targetID?: string): string | undefi
   return `Waiting for app state: ${appState}`
 }
 
-export async function evaluateReadiness(options: { baseURL?: string; target?: string; token?: string | false } = {}): Promise<Readiness> {
+export async function evaluateReadiness(options: { baseURL?: string; target?: string | Target; token?: string | false } = {}): Promise<Readiness> {
   try {
     const app = await getAppState(options)
     const state = normalizeReadinessState(app)
+    const targetID = options.target && typeof options.target === 'object' ? options.target.id : options.target
     return {
       state,
       app,
       actions: actionsForState(state),
-      message: nextAppStep(app, options.target),
+      message: nextAppStep(app, targetID),
     }
   } catch (error) {
     return {
@@ -55,7 +57,7 @@ export async function evaluateReadiness(options: { baseURL?: string; target?: st
   }
 }
 
-export async function getAppState(options: { baseURL?: string; target?: string; token?: string | false } = {}): Promise<AppState> {
+export async function getAppState(options: { baseURL?: string; target?: string | Target; token?: string | false } = {}): Promise<AppState> {
   return appRequest<AppState>('GET', '/v1/app/setup', options)
 }
 
@@ -69,7 +71,7 @@ export async function resolveVerificationID(client: VerificationLister, id?: str
   return active.id
 }
 
-export async function driveVerification(options: { baseURL?: string; target?: string; userID?: string; yes?: boolean } = {}): Promise<AppState> {
+export async function driveVerification(options: { baseURL?: string; target?: string | Target; userID?: string; yes?: boolean } = {}): Promise<AppState> {
   let state = await getAppState(options)
   if (state.state === 'ready') return state
   if (state.state === 'needs-login') throw new Error('Target is not signed in. Run `beeper setup` after signing in to Beeper Desktop.')

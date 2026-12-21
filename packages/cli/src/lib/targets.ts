@@ -159,8 +159,16 @@ export async function clearTargetAuth(target: Target): Promise<void> {
   if (target.id === builtInDesktopTargetID) await updateConfig(config => ({ ...config, auth: undefined }))
 }
 
+function normalizeBaseURL(url: string): string {
+  return url.replace(/\/+$/, '')
+}
+
 export async function resolveTarget(options: { target?: string; baseURL?: string } = {}): Promise<Target> {
-  if (options.baseURL) return { id: customTargetID, type: 'desktop', baseURL: options.baseURL }
+  if (options.baseURL) {
+    const config = await readConfig().catch((): Config => ({}))
+    const auth = config.baseURL && normalizeBaseURL(config.baseURL) === normalizeBaseURL(options.baseURL) ? config.auth : undefined
+    return { id: customTargetID, type: 'desktop', baseURL: options.baseURL, auth }
+  }
   const envTarget = process.env.BEEPER_TARGET
   const config = await readConfig()
   const targetID = options.target ?? envTarget ?? config.defaultTarget
@@ -178,18 +186,21 @@ export async function resolveTarget(options: { target?: string; baseURL?: string
 }
 
 function builtInDesktopTarget(config: Config): Target {
+  const baseURL = process.env.BEEPER_DESKTOP_BASE_URL || config.baseURL || defaultBaseURL
+  const authURL = config.baseURL || defaultBaseURL
+  const auth = normalizeBaseURL(baseURL) === normalizeBaseURL(authURL) ? config.auth : undefined
   return {
     id: builtInDesktopTargetID,
     type: 'desktop',
     name: 'Beeper Desktop',
-    baseURL: process.env.BEEPER_DESKTOP_BASE_URL || config.baseURL || defaultBaseURL,
-    auth: config.auth,
+    baseURL,
+    auth,
   }
 }
 
 function withConfigAuth(target: Target, config: Config): Target {
-  if (target.auth || target.type !== 'desktop' || !config.auth) return target
-  if (config.baseURL && config.baseURL !== target.baseURL) return target
+  if (target.auth || (target.id !== builtInDesktopTargetID && target.id !== customTargetID) || !config.auth) return target
+  if (config.baseURL && normalizeBaseURL(config.baseURL) !== normalizeBaseURL(target.baseURL)) return target
   return { ...target, auth: config.auth }
 }
 
@@ -225,7 +236,9 @@ export async function createProfileTarget(type: ManagedTargetType, id: string, o
 }
 
 export async function getAccessToken(target?: Target): Promise<string | undefined> {
-  return process.env.BEEPER_ACCESS_TOKEN || target?.auth?.accessToken || (await resolveTarget()).auth?.accessToken
+  if (process.env.BEEPER_ACCESS_TOKEN) return process.env.BEEPER_ACCESS_TOKEN
+  if (target) return target.auth?.accessToken
+  return (await resolveTarget()).auth?.accessToken
 }
 
 export async function getBaseURL(override?: string, target?: string): Promise<string> {
