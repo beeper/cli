@@ -8,6 +8,6 @@ export default class Status extends BeeperCommand {
   async run(): Promise<void> {
     const { flags } = await this.parse(Status)
     const target = await resolveTarget({ target: flags.target, baseURL: flags['base-url'] })
-    await printData({ target, readiness: await evaluateReadiness({ baseURL: target.baseURL, target: target.id }) }, flags.json ? 'json' : 'human')
+    await printData({ target, readiness: await evaluateReadiness({ target }) }, flags.json ? 'json' : 'human')
   }
 }
