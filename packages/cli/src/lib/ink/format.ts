@@ -1,3 +1,5 @@
+import { stripTerminalEscapes } from '../sanitize.js'
+
 export type RecordValue = Record<string, unknown>
 
 export function stringValue(value: unknown): string | undefined {
@@ -53,7 +55,7 @@ export function truncate(value: string, max: number): string {
 export function cleanText(value: unknown): string | undefined {
   const raw = stringValue(value)
   if (!raw) return undefined
-  const text = raw
+  const text = stripTerminalEscapes(raw)
     .replace(/<[^>]*>/g, ' ')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/[*_`~>#]/g, '')

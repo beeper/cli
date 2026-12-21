@@ -3,6 +3,7 @@ import { BeeperCommand } from '../../lib/command.js'
 import { createClient } from '../../lib/client.js'
 import { printList } from '../../lib/output.js'
 import { resolveAccountIDs } from '../../lib/resolve.js'
+import { stripTerminalEscapes } from '../../lib/sanitize.js'
 import { readConfig } from '../../lib/targets.js'
 
 export default class AccountsList extends BeeperCommand {
@@ -24,7 +25,7 @@ export default class AccountsList extends BeeperCommand {
       ...row,
       default: (row.accountID ?? row.id) === config.defaultAccount || undefined,
     }))
-    if (flags.ids) for (const item of items) process.stdout.write(`${String((item as any).accountID ?? (item as any).id)}\n`)
+    if (flags.ids) for (const item of items) process.stdout.write(`${stripTerminalEscapes(String((item as any).accountID ?? (item as any).id))}\n`)
     else await printList(items, flags.json ? 'json' : 'human', { title: 'No accounts connected', subtitle: 'Run beeper accounts add to add one.' })
   }
 }

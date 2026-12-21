@@ -1,5 +1,6 @@
 import { Command, Flags } from '@oclif/core'
 import { BugError, CLIError, ExitCodes } from './errors.js'
+import { stripTerminalEscapes } from './sanitize.js'
 
 export abstract class BeeperCommand extends Command {
   static override baseFlags = {
@@ -44,18 +45,29 @@ export abstract class BeeperCommand extends Command {
       return
     }
 
-    if (tryMessage) process.stderr.write(`${message}\n  hint: ${tryMessage}\n`)
-    else return super.catch(error)
+    const safeMessage = stripTerminalEscapes(message, { multiline: true })
+    if (tryMessage) {
+      process.stderr.write(`${safeMessage}\n  hint: ${stripTerminalEscapes(tryMessage, { multiline: true })}\n`)
+      return
+    }
+    try {
+      error.message = safeMessage
+      if (typeof error.stack === 'string') error.stack = stripTerminalEscapes(error.stack, { multiline: true })
+    } catch {
+      return super.catch(Object.assign(new Error(safeMessage), { exitCode: code }))
+    }
+    return super.catch(error)
   }
 }
 
 function formatBugPanel(error: Error, version: string): string {
   const bar = '─'.repeat(60)
-  const stack = error.stack?.split('\n').slice(0, 8).join('\n') ?? error.message
+  const safeMessage = stripTerminalEscapes(error.message || String(error), { multiline: true })
+  const stack = stripTerminalEscapes(error.stack?.split('\n').slice(0, 8).join('\n') ?? safeMessage, { multiline: true })
   return [
     '',
     `┌─ unexpected error ${bar.slice(20)}`,
-    `│ ${error.message}`,
+    ...safeMessage.split('\n').map(line => `│ ${line}`),
     '│',
     ...stack.split('\n').map(line => `│   ${line}`),
     '│',

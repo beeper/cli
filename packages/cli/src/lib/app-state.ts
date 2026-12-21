@@ -1,6 +1,7 @@
 import type { SetupRetrieveResponse } from '@beeper/desktop-api/resources/app/setup'
 import type { QRConfirmScannedResponse, SASConfirmResponse, SASStartResponse, VerificationAcceptResponse, VerificationCreateResponse } from '@beeper/desktop-api/resources/app/setup/verifications'
 import { appRequest, promptYesNo } from './app-api.js'
+import { stripTerminalEscapes } from './sanitize.js'
 import type { Target } from './targets.js'
 
 export type AppState = SetupRetrieveResponse
@@ -102,7 +103,7 @@ export async function driveVerification(options: { baseURL?: string; target?: st
     if (actions.has('sas.confirm') && id) {
       const sas = state.verification?.sas
       if (!options.yes) {
-        process.stdout.write(`Verify that this matches on the other device:\n${sas?.emojis ?? sas?.decimals ?? '(no SAS data)'}\n`)
+        process.stdout.write(`Verify that this matches on the other device:\n${stripTerminalEscapes(sas?.emojis ?? sas?.decimals ?? '(no SAS data)')}\n`)
         if (!await promptYesNo('Do they match?')) throw new Error('Verification cancelled.')
       }
       state = (await appRequest<SASConfirmResponse>('POST', `/v1/app/setup/verifications/${encodeURIComponent(id)}/sas/confirm`, options)).session

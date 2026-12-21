@@ -1,6 +1,7 @@
 import { readConfig } from './targets.js'
 import { ambiguous, notFound } from './errors.js'
 import { confirmSuggestion, declineWithExit127, rankSuggestions } from './did-you-mean.js'
+import { stripTerminalEscapes } from './sanitize.js'
 
 type AnyRecord = Record<string, any>
 
@@ -96,11 +97,12 @@ async function suggestChat(client: any, input: string, options: ChatResolutionOp
   const ranked = rankSuggestions(input, pool, chat => chat.title as string | undefined, 3)
   const top = ranked[0]
   if (!top) return undefined
-  const detail = top.value.network ? ` (${top.value.network})` : ''
-  const prompt = `No chat matches "${input}". Did you mean "${top.label}"${detail}?`
+  const detail = top.value.network ? ` (${stripTerminalEscapes(String(top.value.network))})` : ''
+  const prompt = `No chat matches "${stripTerminalEscapes(input)}". Did you mean "${stripTerminalEscapes(top.label)}"${detail}?`
   process.stderr.write(`${prompt}\n`)
   for (const alt of ranked.slice(1)) {
-    process.stderr.write(`  also: ${alt.label}${alt.value.network ? ` (${alt.value.network})` : ''}\n`)
+    const altNetwork = alt.value.network ? ` (${stripTerminalEscapes(String(alt.value.network))})` : ''
+    process.stderr.write(`  also: ${stripTerminalEscapes(alt.label)}${altNetwork}\n`)
   }
   const ok = await confirmSuggestion('use it?', { assumeYes: options.assumeYes, timeoutMs: 10_000 })
   if (!ok) declineWithExit127(`no chat selected for "${input}"`)
@@ -172,13 +174,13 @@ function formatAccount(account: AnyRecord): string {
   const network = account.network ? ` ${account.network}` : ''
   const bridge = account.bridge?.type ? ` ${account.bridge.type}` : ''
   const user = account.user?.displayName || account.user?.name || account.user?.username || account.user?.id || ''
-  return `${account.accountID}${network}${bridge}${user ? ` ${user}` : ''}`
+  return stripTerminalEscapes(`${account.accountID}${network}${bridge}${user ? ` ${user}` : ''}`)
 }
 
 function formatChat(chat: AnyRecord): string {
   const network = chat.network ? ` ${chat.network}` : ''
   const local = chat.localChatID ? ` local:${chat.localChatID}` : ''
-  return `${chat.id}${local}${network} ${chat.title ?? ''}`.trim()
+  return stripTerminalEscapes(`${chat.id}${local}${network} ${chat.title ?? ''}`).trim()
 }
 
 function chatInputID(chat: AnyRecord): string {
