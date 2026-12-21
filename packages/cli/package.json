@@ -21,7 +21,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "bun run clean && bun scripts/prepare-desktop-api.ts && bun scripts/generate-command-map.ts && tsc -p tsconfig.json",
+    "build": "bun run clean && bun scripts/generate-command-map.ts && tsc -p tsconfig.json",
     "binary": "bun run build && bun scripts/build-binaries.ts",
     "release:local": "bun run build && bun scripts/build-binaries.ts && BEEPER_CLI_REQUIRE_MACOS_SIGNING=1 bun scripts/sign-macos-binaries.ts && bun scripts/build-homebrew-archive.ts && (cd ../npm && bun run build) && bun scripts/publish-local-release.ts",
     "check:api-copy": "bun run build && bun scripts/check-api-copy.ts",
@@ -118,7 +118,7 @@
     }
   },
   "dependencies": {
-    "@beeper/desktop-api": "github:beeper/desktop-api-js#next",
+    "@beeper/desktop-api": "6.0.0",
     "@oclif/core": "^4.11.2",
     "@oclif/plugin-autocomplete": "^3.2.49",
     "@oclif/plugin-help": "^6.2.48",
