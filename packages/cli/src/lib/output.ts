@@ -1,4 +1,5 @@
 import type { StreamController, Suggestion } from './ink/render.js'
+import { stripTerminalEscapes } from './sanitize.js'
 
 export type OutputFormat = 'human' | 'json' | 'jsonl'
 type RecordValue = Record<string, unknown>
@@ -60,7 +61,7 @@ export function printIDs(values: unknown[]): void {
     if (!value || typeof value !== 'object') continue
     const record = value as Record<string, unknown>
     const id = record.localChatID ?? record.rowID ?? record.id ?? record.chatID ?? record.messageID
-    if (id) process.stdout.write(`${String(id)}\n`)
+    if (id) process.stdout.write(`${stripTerminalEscapes(String(id))}\n`)
   }
 }
 

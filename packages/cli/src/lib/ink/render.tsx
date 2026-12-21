@@ -28,6 +28,7 @@ import {
   UserRow,
 } from './components.js'
 import type { RecordValue } from './format.js'
+import { sanitizeTerminalValue, stripTerminalEscapes } from '../sanitize.js'
 import { glyphs, theme } from './theme.js'
 
 const App: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -95,17 +96,18 @@ function rowFor(kind: Kind, item: RecordValue, key: number): React.ReactNode {
 
 export async function renderList(items: RecordValue[], empty?: { title: string; subtitle?: string; suggestions?: Suggestion[] }): Promise<void> {
   if (!items.length) {
-    if (empty) await renderOnce(<EmptyState title={empty.title} subtitle={empty.subtitle} suggestions={empty.suggestions} />)
+    if (empty) await renderEmptyState(empty)
     return
   }
-  if (isManifestList(items)) {
-    await renderOnce(<CommandsView items={items} />)
+  const safeItems = sanitizeTerminalValue(items)
+  if (isManifestList(safeItems)) {
+    await renderOnce(<CommandsView items={safeItems} />)
     return
   }
-  const kind = detectKind(items[0]!)
+  const kind = detectKind(safeItems[0]!)
   await renderOnce(
     <Box flexDirection="column">
-      {items.map((item, index) => rowFor(kind === 'chatDetail' ? 'chat' : kind, item, index))}
+      {safeItems.map((item, index) => rowFor(kind === 'chatDetail' ? 'chat' : kind, item, index))}
     </Box>,
   )
 }
@@ -117,10 +119,10 @@ export async function renderValue(value: unknown): Promise<void> {
   }
   if (!value || typeof value !== 'object') {
     if (value === undefined) return
-    process.stdout.write(`${String(value)}\n`)
+    process.stdout.write(`${stripTerminalEscapes(String(value), { multiline: true })}\n`)
     return
   }
-  const record = value as RecordValue
+  const record = sanitizeTerminalValue(value as RecordValue)
   const kind = detectKind(record)
   switch (kind) {
     case 'info':
@@ -207,29 +209,52 @@ export async function renderValue(value: unknown): Promise<void> {
 }
 
 export async function renderEmptyState(opts: { title: string; subtitle?: string; suggestions?: Suggestion[] }): Promise<void> {
-  await renderOnce(<EmptyState title={opts.title} subtitle={opts.subtitle} suggestions={opts.suggestions} />)
+  await renderOnce(
+    <EmptyState
+      title={stripTerminalEscapes(opts.title)}
+      subtitle={opts.subtitle ? stripTerminalEscapes(opts.subtitle, { multiline: true }) : undefined}
+      suggestions={opts.suggestions ? sanitizeTerminalValue(opts.suggestions) : undefined}
+    />,
+  )
 }
 
 export async function renderSuccess(opts: { message: string; detail?: string; entity?: unknown }): Promise<void> {
   let entityNode: React.ReactNode = null
   if (opts.entity && typeof opts.entity === 'object') {
-    const record = opts.entity as RecordValue
+    const record = sanitizeTerminalValue(opts.entity as RecordValue)
     const kind = detectKind(record)
     entityNode = rowFor(kind === 'chatDetail' ? 'chat' : kind, record, 0)
   }
-  await renderOnce(<SuccessLine message={opts.message} detail={opts.detail} entity={entityNode} />)
+  await renderOnce(
+    <SuccessLine
+      message={stripTerminalEscapes(opts.message)}
+      detail={opts.detail ? stripTerminalEscapes(opts.detail, { multiline: true }) : undefined}
+      entity={entityNode}
+    />,
+  )
 }
 
 export async function renderFailure(opts: { message: string; detail?: string }): Promise<void> {
-  await renderOnce(<FailureLine message={opts.message} detail={opts.detail} />)
+  await renderOnce(
+    <FailureLine
+      message={stripTerminalEscapes(opts.message)}
+      detail={opts.detail ? stripTerminalEscapes(opts.detail, { multiline: true }) : undefined}
+    />,
+  )
 }
 
 export async function renderConfig(data: RecordValue): Promise<void> {
-  await renderOnce(<ConfigView data={data} />)
+  await renderOnce(<ConfigView data={sanitizeTerminalValue(data)} />)
 }
 
 export async function renderCommands(items: Array<{ command: string; description: string; group?: string }>, opts?: { title?: string; intro?: string[] }): Promise<void> {
-  await renderOnce(<CommandsView items={items} title={opts?.title} intro={opts?.intro} />)
+  await renderOnce(
+    <CommandsView
+      items={sanitizeTerminalValue(items)}
+      title={opts?.title ? stripTerminalEscapes(opts.title) : undefined}
+      intro={opts?.intro ? opts.intro.map(line => stripTerminalEscapes(line)) : undefined}
+    />,
+  )
 }
 
 // ─── streaming render (used by `watch`) ───────────────────────────────────────
@@ -304,8 +329,8 @@ export function renderStream(opts: { baseURL: string; subscribed: string[] }): S
   const instance = inkRender(
     <StreamView
       initialState={initial}
-      baseURL={opts.baseURL}
-      subscribed={opts.subscribed}
+      baseURL={stripTerminalEscapes(opts.baseURL)}
+      subscribed={opts.subscribed.map(id => stripTerminalEscapes(id))}
       bind={hooks => {
         api = hooks
         hooks.onInterrupt(() => {
@@ -318,13 +343,13 @@ export function renderStream(opts: { baseURL: string; subscribed: string[] }): S
 
   return {
     push(event) {
-      setState({ ...current, events: [...current.events, event] })
+      setState({ ...current, events: [...current.events, sanitizeTerminalValue(event)] })
     },
     setConnected(connected) {
       setState({ ...current, connected, status: connected ? undefined : current.status })
     },
     setStatus(status) {
-      setState({ ...current, status })
+      setState({ ...current, status: status ? stripTerminalEscapes(status) : undefined })
     },
     async close() {
       api?.exit()

@@ -5,6 +5,7 @@ import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Chat } from '@beeper/desktop-api/resources/chats/chats'
 import type { Attachment, Message } from '@beeper/desktop-api/resources/shared'
+import { stripTerminalEscapes } from '../sanitize.js'
 
 type AnyRecord = Record<string, any>
 
@@ -553,5 +554,5 @@ function indent(value: string, spaces: number): string {
 
 function progress(options: ExportOptions, message: string): void {
   if (options.events) process.stderr.write(`${JSON.stringify({ event: 'export.progress', data: { message }, ts: new Date().toISOString() })}\n`)
-  if (!options.quiet) process.stderr.write(`${message}\n`)
+  if (!options.quiet) process.stderr.write(`${stripTerminalEscapes(message)}\n`)
 }

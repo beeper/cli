@@ -9,9 +9,13 @@ const supportsHyperlinks = process.stdout.isTTY && process.env.TERM !== 'dumb'
 const OSC8_START = ']8;;'
 const OSC8_END = ']8;;'
 const BEL = ''
+import { safeHyperlinkURL, stripTerminalEscapes } from '../sanitize.js'
+
 const Hyperlink: React.FC<{ url: string; children?: React.ReactNode }> = ({ url, children }) => {
-  if (!supportsHyperlinks) return <>{children ?? url}</>
-  return <Text>{OSC8_START}{url}{BEL}{children ?? url}{OSC8_END}</Text>
+  const safe = safeHyperlinkURL(url)
+  const fallback = stripTerminalEscapes(url)
+  if (!supportsHyperlinks || !safe) return <>{children ?? fallback}</>
+  return <Text>{OSC8_START}{safe}{BEL}{children ?? safe}{OSC8_END}</Text>
 }
 
 import {

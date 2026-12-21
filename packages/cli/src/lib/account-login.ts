@@ -8,6 +8,7 @@ import { stdin as input, stderr as output } from 'node:process'
 import QRCode from 'qrcode'
 import type { LoginSession } from '@beeper/desktop-api/resources/bridges.js'
 import type { BeeperDesktop } from '@beeper/desktop-api'
+import { stripTerminalEscapes } from './sanitize.js'
 
 export type AccountLoginStep = LoginSession
 
@@ -23,33 +24,33 @@ export type AccountLoginOptions = {
 
 export async function printAccountLoginStep(session: AccountLoginStep): Promise<void> {
   const step = session.currentStep
-  output.write(`status: ${session.status}\n`)
-  if (session.loginID) output.write(`login_id: ${session.loginID}\n`)
+  output.write(`status: ${stripTerminalEscapes(session.status)}\n`)
+  if (session.loginID) output.write(`login_id: ${stripTerminalEscapes(session.loginID)}\n`)
   if (!step) return
 
-  output.write(`step: ${step.type}\n`)
-  if ('instructions' in step && step.instructions) output.write(`${step.instructions}\n`)
-  if ('stepID' in step) output.write(`step_id: ${step.stepID}\n`)
+  output.write(`step: ${stripTerminalEscapes(step.type)}\n`)
+  if ('instructions' in step && step.instructions) output.write(`${stripTerminalEscapes(step.instructions, { multiline: true })}\n`)
+  if ('stepID' in step && step.stepID) output.write(`step_id: ${stripTerminalEscapes(step.stepID)}\n`)
 
   if (step.type === 'display_and_wait') {
     const display = step.display as { type: string; data?: string; imageURL?: string }
-    output.write(`display: ${step.display.type}\n`)
+    output.write(`display: ${stripTerminalEscapes(step.display.type ?? '')}\n`)
     if (display.type === 'qr' && display.data) output.write(`${await renderTerminalQRCode(display.data)}\n`)
-    if (display.type === 'emoji' && display.imageURL) output.write(`image: ${display.imageURL}\n`)
-    if (display.type === 'code' && display.data) output.write(`${display.data}\n`)
+    if (display.type === 'emoji' && display.imageURL) output.write(`image: ${stripTerminalEscapes(display.imageURL)}\n`)
+    if (display.type === 'code' && display.data) output.write(`${stripTerminalEscapes(display.data)}\n`)
   } else if (step.type === 'user_input') {
     for (const field of step.fields) {
-      const details = [field.type, field.placeholder].filter(Boolean).join(' | ')
-      output.write(`field ${field.id}: ${field.label ?? field.id}${details ? ` (${details})` : ''}\n`)
+      const details = [field.type, field.placeholder].filter(Boolean).map(v => stripTerminalEscapes(String(v))).join(' | ')
+      output.write(`field ${stripTerminalEscapes(field.id)}: ${stripTerminalEscapes(field.label ?? field.id)}${details ? ` (${details})` : ''}\n`)
     }
   } else if (step.type === 'cookies') {
-    output.write(`url: ${step.url}\n`)
-    if (step.userAgent) output.write(`user_agent: ${step.userAgent}\n`)
-    if (step.expectedFinalURLRegex) output.write(`expected_final_url_regex: ${step.expectedFinalURLRegex}\n`)
-    for (const field of step.fields) output.write(`cookie field ${field.id}: ${field.type ?? 'cookie'}\n`)
-    if (step.extractJS) output.write(`extract_js:\n${step.extractJS}\n`)
+    output.write(`url: ${stripTerminalEscapes(step.url)}\n`)
+    if (step.userAgent) output.write(`user_agent: ${stripTerminalEscapes(step.userAgent)}\n`)
+    if (step.expectedFinalURLRegex) output.write(`expected_final_url_regex: ${stripTerminalEscapes(step.expectedFinalURLRegex)}\n`)
+    for (const field of step.fields) output.write(`cookie field ${stripTerminalEscapes(field.id)}: ${stripTerminalEscapes(field.type ?? 'cookie')}\n`)
+    if (step.extractJS) output.write(`extract_js:\n${stripTerminalEscapes(step.extractJS, { multiline: true })}\n`)
   } else if (step.type === 'complete') {
-    output.write(`complete: ${step.login?.loginID ?? session.loginID ?? 'yes'}\n`)
+    output.write(`complete: ${stripTerminalEscapes(step.login?.loginID ?? session.loginID ?? 'yes')}\n`)
   }
 }
 
@@ -85,8 +86,8 @@ export async function runGuidedAccountLogin(client: BeeperDesktop, bridgeID: str
           throw new Error(`Missing required field ${field.id}. Pass --field ${field.id}=... or run without --non-interactive.`)
         }
 
-        const fallback = field.initialValue ? ` [${field.initialValue}]` : ''
-        const value = await promptText(`${field.label ?? field.id}${fallback}: `)
+        const fallback = field.initialValue ? ` [${stripTerminalEscapes(field.initialValue)}]` : ''
+        const value = await promptText(`${stripTerminalEscapes(field.label ?? field.id)}${fallback}: `)
         fields[field.id] = value || field.initialValue || ''
       }
       session = await client.bridges.loginSessions.steps.submit(step.stepID, { bridgeID, loginSessionID: session.loginSessionID, type: 'user_input', fields })
@@ -103,7 +104,7 @@ export async function runGuidedAccountLogin(client: BeeperDesktop, bridgeID: str
           Object.assign(fields, webviewFields)
         } catch (error) {
           if (options.nonInteractive) throw error
-          output.write(`webview: ${error instanceof Error ? error.message : String(error)}\n`)
+          output.write(`webview: ${stripTerminalEscapes(error instanceof Error ? error.message : String(error), { multiline: true })}\n`)
         }
       }
 
@@ -120,7 +121,7 @@ export async function runGuidedAccountLogin(client: BeeperDesktop, bridgeID: str
           if (optional) continue
           throw new Error(`Missing required cookie ${id}. Pass --cookie ${id}=... or run without --non-interactive.`)
         }
-        const value = await promptSecret(`${id}${optional ? ' (optional, Enter to skip if not found)' : ''}: `)
+        const value = await promptSecret(`${stripTerminalEscapes(id)}${optional ? ' (optional, Enter to skip if not found)' : ''}: `)
         if (value || !optional) fields[id] = value
       }
       session = await client.bridges.loginSessions.steps.submit(step.stepID, { bridgeID, loginSessionID: session.loginSessionID, type: 'cookies', fields, source: usedWebView ? 'webview' : 'api' })
@@ -139,7 +140,7 @@ async function renderTerminalQRCode(data: string): Promise<string> {
       type: 'terminal',
     })
   } catch {
-    return data
+    return stripTerminalEscapes(data)
   }
 }
 
@@ -218,7 +219,7 @@ async function collectCookieFieldsWithWebView(step: CookieLoginStep, options: Ac
       output.write('webview: this cookie step suggests a user agent; pass --webview-backend chrome to apply it.\n')
     }
 
-    output.write(`webview: opening ${step.url}\n`)
+    output.write(`webview: opening ${stripTerminalEscapes(step.url)}\n`)
     if (browser) {
       output.write('webview: complete sign-in in the opened browser window.\n')
     } else if (backend === 'chrome') {

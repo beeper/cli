@@ -6,6 +6,7 @@ import type { Bridge, LoginFlow } from '@beeper/desktop-api/resources/bridges.js
 import { createClient } from '../../lib/client.js'
 import { printAccountLoginStep, runGuidedAccountLogin } from '../../lib/account-login.js'
 import { printData } from '../../lib/output.js'
+import { stripTerminalEscapes } from '../../lib/sanitize.js'
 
 type AccountType = Bridge
 
@@ -98,7 +99,7 @@ async function chooseAccountType(items: AccountType[], loginID: string | undefin
   process.stdout.write('Choose a bridge to connect an account:\n')
   available.forEach((account, index) => {
     const multiple = account.supportsMultipleAccounts ? 'multiple allowed' : 'single account'
-    process.stdout.write(`  ${index + 1}. ${account.displayName} (${account.id}) - ${multiple}\n`)
+    process.stdout.write(`  ${index + 1}. ${stripTerminalEscapes(account.displayName)} (${stripTerminalEscapes(account.id)}) - ${multiple}\n`)
   })
 
   const rl = createInterface({ input, output })
@@ -131,8 +132,8 @@ function printAvailableAccounts(items: AccountType[]): void {
       const status = account.statusText ?? statusLabel(account)
       const command = account.status === 'available' ? `beeper accounts add ${account.id}` : undefined
       const multiple = account.supportsMultipleAccounts ? 'multiple allowed' : 'single account'
-      process.stdout.write(`  ${account.displayName} (${account.id}) - ${multiple}${status ? ` - ${status}` : ''}\n`)
-      if (command) process.stdout.write(`    ${command}\n`)
+      process.stdout.write(`  ${stripTerminalEscapes(account.displayName)} (${stripTerminalEscapes(account.id)}) - ${multiple}${status ? ` - ${stripTerminalEscapes(status)}` : ''}\n`)
+      if (command) process.stdout.write(`    ${stripTerminalEscapes(command)}\n`)
     }
     process.stdout.write('\n')
   }
@@ -195,8 +196,8 @@ function parseKeyValueFlags(values: string[] | undefined, flagName: string): Rec
 async function chooseLoginFlow(flows: LoginFlow[]): Promise<string> {
   process.stdout.write('Choose how you want to sign in:\n')
   flows.forEach((flow, index) => {
-    const description = flow.description ? ` - ${flow.description}` : ''
-    process.stdout.write(`  ${index + 1}. ${flow.name}${description}\n`)
+    const description = flow.description ? ` - ${stripTerminalEscapes(flow.description)}` : ''
+    process.stdout.write(`  ${index + 1}. ${stripTerminalEscapes(flow.name ?? '')}${description}\n`)
   })
 
   const rl = createInterface({ input, output })

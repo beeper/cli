@@ -23,6 +23,7 @@ import {
   type Target,
 } from '../lib/targets.js'
 import { printData, printSuccess } from '../lib/output.js'
+import { stripTerminalEscapes } from '../lib/sanitize.js'
 
 export default class Setup extends BeeperCommand {
   static override summary = 'Make the selected target ready for messaging'
@@ -275,7 +276,7 @@ export default class Setup extends BeeperCommand {
 
   private async handleBrokenCurrentTarget(target: Target, readiness: Readiness, flags: SetupFlags): Promise<boolean> {
     process.stdout.write(`Beeper CLI is set up for ${target.name ?? target.id}, but it is not reachable.\n\n`)
-    if (readiness.message) process.stdout.write(`${readiness.message}\n\n`)
+    if (readiness.message) process.stdout.write(`${stripTerminalEscapes(readiness.message, { multiline: true })}\n\n`)
     process.stdout.write('What do you want to do?\n\n')
     process.stdout.write(`  1. Retry ${target.name ?? target.id}\n`)
     process.stdout.write('  2. Use Beeper Desktop on this device\n')
@@ -492,8 +493,8 @@ function localDesktopPreview(prepared: PreparedLocalDesktopSetup): Record<string
 function printLocalDesktopPreview(prepared: PreparedLocalDesktopSetup): void {
   process.stdout.write('Found Beeper Desktop on this device.\n\n')
   process.stdout.write(`Status: ${prepared.readiness.state === 'ready' ? 'signed in and ready' : prepared.readiness.state}\n`)
-  if (prepared.session.userID) process.stdout.write(`Signed in as: ${prepared.session.userID}\n`)
-  if (prepared.accounts.length) process.stdout.write(`Connected accounts: ${prepared.accounts.join(', ')}\n`)
+  if (prepared.session.userID) process.stdout.write(`Signed in as: ${stripTerminalEscapes(prepared.session.userID)}\n`)
+  if (prepared.accounts.length) process.stdout.write(`Connected accounts: ${prepared.accounts.map(a => stripTerminalEscapes(a)).join(', ')}\n`)
   process.stdout.write('\n')
 }
 

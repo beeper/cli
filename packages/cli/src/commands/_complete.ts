@@ -1,6 +1,7 @@
 import { Args, Command, Flags } from '@oclif/core'
 import { resolveTarget, listTargets } from '../lib/targets.js'
 import { BeeperDesktop } from '@beeper/desktop-api'
+import { stripTerminalEscapes } from '../lib/sanitize.js'
 
 type Kind = 'chat' | 'account' | 'contact' | 'target'
 
@@ -37,7 +38,7 @@ export default class Complete extends Command {
 async function emit(kind: Kind, flags: { target?: string }): Promise<string[]> {
   if (kind === 'target') {
     const targets = await listTargets()
-    return targets.map(t => `${t.id}\t${t.type} ${t.baseURL}`)
+    return targets.map(t => `${stripTerminalEscapes(t.id)}\t${stripTerminalEscapes(`${t.type} ${t.baseURL}`)}`)
   }
   const target = await resolveTarget({ target: flags.target })
   const token = target.auth?.accessToken
@@ -52,7 +53,7 @@ async function emit(kind: Kind, flags: { target?: string }): Promise<string[]> {
         if (!row || typeof row !== 'object') return undefined
         const r = row as Record<string, unknown>
         const label = [r.network, r.user && typeof r.user === 'object' ? (r.user as Record<string, unknown>).displayName : undefined].filter(Boolean).join(' ')
-        return r.accountID ? `${String(r.accountID)}\t${label}` : undefined
+        return r.accountID ? `${stripTerminalEscapes(String(r.accountID))}\t${stripTerminalEscapes(label)}` : undefined
       })
       .filter((line): line is string => !!line)
   }
@@ -64,7 +65,7 @@ async function emit(kind: Kind, flags: { target?: string }): Promise<string[]> {
       const id = c.localChatID || c.id
       const title = (c.title as string | undefined) ?? ''
       const network = (c.network as string | undefined) ?? ''
-      if (id) out.push(`${String(id)}\t${title}${network ? ` (${network})` : ''}`)
+      if (id) out.push(`${stripTerminalEscapes(String(id))}\t${stripTerminalEscapes(`${title}${network ? ` (${network})` : ''}`)}`)
       if (out.length >= 50) break
     }
     return out
@@ -83,7 +84,7 @@ async function emit(kind: Kind, flags: { target?: string }): Promise<string[]> {
         const c = contact as Record<string, unknown>
         const id = c.id || c.username
         const name = (c.fullName as string | undefined) || (c.displayName as string | undefined) || ''
-        if (id) out.push(`${String(id)}\t${name}`)
+        if (id) out.push(`${stripTerminalEscapes(String(id))}\t${stripTerminalEscapes(name)}`)
         if (out.length >= 50) break
       }
       if (out.length >= 50) break
