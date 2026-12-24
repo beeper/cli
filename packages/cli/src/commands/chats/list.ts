@@ -2,7 +2,7 @@ import { Flags } from '@oclif/core'
 import { BeeperCommand } from '../../lib/command.js'
 import { createClient } from '../../lib/client.js'
 import { cliCopy } from '../../lib/copy.js'
-import { printIDs, printList } from '../../lib/output.js'
+import { matchesMerged, printIDs, printList } from '../../lib/output.js'
 import { resolveAccountIDs } from '../../lib/resolve.js'
 
 export default class ChatsList extends BeeperCommand {
@@ -16,6 +16,7 @@ export default class ChatsList extends BeeperCommand {
     muted: Flags.boolean({ allowNo: true, description: 'Only muted chats (--no-muted to exclude)' }),
     unread: Flags.boolean({ allowNo: true, description: 'Only chats with unread messages (--no-unread to exclude)' }),
     'low-priority': Flags.boolean({ allowNo: true, description: 'Only Low Priority chats (--no-low-priority to exclude)' }),
+    merged: Flags.boolean({ allowNo: true, description: 'Only merged chats (--no-merged for chats that are neither merged nor part of a merged chat)' }),
   }
   async run(): Promise<void> {
     const { flags } = await this.parse(ChatsList)
@@ -25,7 +26,7 @@ export default class ChatsList extends BeeperCommand {
     const hasStateFilter = (
       flags.archived !== undefined || flags.pinned !== undefined
       || flags.muted !== undefined || flags.unread !== undefined
-      || flags['low-priority'] !== undefined
+      || flags['low-priority'] !== undefined || flags.merged !== undefined
     )
 
     const matchesFilters = (row: Record<string, unknown>): boolean => {
@@ -34,6 +35,7 @@ export default class ChatsList extends BeeperCommand {
       if (flags.pinned !== undefined && Boolean(row.isPinned) !== flags.pinned) return false
       if (flags.muted !== undefined && Boolean(row.isMuted) !== flags.muted) return false
       if (flags['low-priority'] !== undefined && Boolean(row.isLowPriority) !== flags['low-priority']) return false
+      if (!matchesMerged(row, flags.merged)) return false
       if (flags.unread !== undefined) {
         const unread = Number(row.unreadCount ?? 0) > 0 || Boolean(row.isMarkedUnread)
         if (unread !== flags.unread) return false

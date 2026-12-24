@@ -237,12 +237,13 @@ export const commandManifest: ManifestCommand[] = [
       'beeper chats list',
       'beeper chats list --pinned --limit 50',
       'beeper chats list --unread --no-muted --json',
+      'beeper chats list --merged',
     ],
   },
   {
     command: 'chats search',
     description: 'Search chats',
-    examples: ['beeper chats search Family'],
+    examples: ['beeper chats search Family', 'beeper chats search Alice --no-merged'],
   },
   {
     command: 'chats show',
