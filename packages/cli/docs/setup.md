@@ -64,7 +64,20 @@ beeper verify recovery-key -t server --key "$BEEPER_RECOVERY_KEY" --json
 ```
 
 If the email has no Beeper account yet, add `--username <name> --yes` to
-`auth email response` to create one and accept the terms.
+`auth email response` to create one and accept the terms. Usernames must be
+3–32 characters using lowercase letters, numbers, and hyphens, start and end
+with a letter or number, and not be all numbers.
+
+### Beeper Server limitations
+
+- **Tokens & OAuth:** Headless Beeper Server authenticates with its sign-in
+  session token (full read+write). Creating separate or scoped API tokens and
+  approving browser OAuth flows currently require Beeper Desktop
+  ([beeper/cli#84](https://github.com/beeper/cli/issues/84)).
+- **Remote Access:** Managed Beeper Server stays bound to `127.0.0.1`
+  (`remote_access: false`) and does not have a CLI switch for Remote Access yet.
+  To reach it from another machine, use a private network such as Tailscale or
+  an SSH tunnel rather than exposing it directly.
 
 ## Examples
 

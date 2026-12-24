@@ -2,8 +2,12 @@
 
 Cloudflare Tunnel commands for Beeper CLI.
 
+> **Not yet published to npm.** Build and link this plugin from a checkout of
+> `beeper/cli` rather than running `beeper plugins install`:
+
 ```sh
-beeper plugins install @beeper/cli-plugin-cloudflare
+bun install && bun --filter @beeper/cli-plugin-cloudflare run build
+beeper plugins link ./packages/cli-plugin-cloudflare
 beeper targets tunnel
 ```
 
