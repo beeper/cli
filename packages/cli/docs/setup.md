@@ -79,6 +79,17 @@ with a letter or number, and not be all numbers.
   To reach it from another machine, use a private network such as Tailscale or
   an SSH tunnel rather than exposing it directly.
 
+### MCP endpoint (bearer)
+
+When `GET /v1/info` reports `mcp_enabled: true`, Beeper Server serves MCP at
+`/v0/mcp` on the selected target's actual base URL (shown by `beeper auth status`).
+Managed Server targets may use a port other than Desktop's default 23373. Pass the target access
+token as `Authorization: Bearer …` (`~/.beeper/targets/` or
+`BEEPER_ACCESS_TOKEN`). Browser OAuth for MCP clients needs Desktop; on Server
+use the bearer header. See the [MCP (agents)](../../../README.md#mcp-agents)
+section in the repo README for a `claude mcp add` example. A `beeper mcp`
+helper is tracked in [#10](https://github.com/beeper/cli/pull/10).
+
 ## Examples
 
 ```sh
