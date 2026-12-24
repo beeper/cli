@@ -194,6 +194,12 @@ $ beeper accounts add
 
 Variants: \`beeper install server\`, \`beeper install server --server-env staging\`.
 
+Managed Beeper Server stays bound to \`127.0.0.1\` (there is no CLI switch for
+Remote Access yet; reach it from another machine over a private network like
+Tailscale or an SSH tunnel) and authenticates with its sign-in session token
+(read+write). Separate or scoped API tokens and interactive OAuth approval
+currently require Beeper Desktop ([#84](https://github.com/beeper/cli/issues/84)).
+
 #### Headless server (no browser)
 
 On a VPS or any machine without a browser, sign in with an emailed code.
@@ -207,10 +213,13 @@ beeper targets enable server                                      # start at log
 
 Scripts, agents, and start-at-boot: [Headless server setup](https://github.com/beeper/cli/blob/main/packages/cli/docs/setup.md#headless-server-setup).
 
-### 3. Remote Desktop or Server via OAuth (PKCE)
+### 3. Remote Beeper Desktop via OAuth (PKCE)
 
-For a Beeper Desktop or Server running on another machine, authorize the CLI
-through a browser-based OAuth/PKCE flow.
+For a Beeper Desktop running on another machine (with Remote Access enabled in
+Desktop settings), authorize the CLI through a browser-based OAuth/PKCE flow.
+Interactive OAuth approval requires Beeper Desktop; for a remote Beeper Server,
+use its sign-in session token with \`BEEPER_ACCESS_TOKEN\` over Tailscale or an
+SSH tunnel.
 
 \`\`\`text
 $ beeper setup --remote https://desktop.example.com
@@ -331,14 +340,8 @@ Beeper CLI supports optional oclif plugins. List recommended Beeper plugins:
 beeper plugins available
 \`\`\`
 
-Install a published plugin:
-
-\`\`\`sh
-beeper plugins install @beeper/cli-plugin-cloudflare
-\`\`\`
-
 For plugin development, import from \`@beeper/cli/plugin-sdk\` and expose oclif
-commands from your package. Link a local plugin while working on it:
+commands from your package. Link a local plugin from a checkout:
 
 \`\`\`sh
 beeper plugins link ./packages/cli-plugin-cloudflare
@@ -347,9 +350,9 @@ beeper targets tunnel --help
 
 First-party optional plugins:
 
-| Package | Adds |
-| --- | --- |
-| \`@beeper/cli-plugin-cloudflare\` | \`targets tunnel\` for exposing a selected Beeper target through Cloudflare Tunnel. |
+| Package | Status | Adds |
+| --- | --- | --- |
+| \`@beeper/cli-plugin-cloudflare\` | Source-only (not yet published to npm) | \`targets tunnel\` for exposing a selected Beeper target through Cloudflare Tunnel. |
 
 `;
 

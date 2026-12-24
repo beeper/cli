@@ -33,6 +33,7 @@ beeper verify cancel
 - `auth status` reports the token source (env vs. target file) and metadata; it does not call the network.
 - `auth logout` revokes the token at the Desktop OAuth endpoint and clears the local copy.
 - `auth email start` + `auth email response` sign in with an emailed code, no browser and no prompts. `response` also takes `--username <name> --yes` when the email has no Beeper account yet. Walkthrough: [Headless server setup](setup.md#headless-server-setup).
+- **Beeper Server tokens:** Headless Beeper Server currently accepts only the sign-in session token (read+write). Separate or scoped API tokens and interactive OAuth approval require Beeper Desktop ([beeper/cli#84](https://github.com/beeper/cli/issues/84)).
 - `verify` (no subcommand) walks the most common SAS/emoji verification flow interactively.
 - For agents, drive the explicit subcommands (`start` → `sas` → `sas-confirm`) and use `--json` to inspect state.
 - `verify status` returns the encryption-readiness state (`ready`, `needs-verification`, `verification-in-progress`).

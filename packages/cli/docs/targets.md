@@ -34,6 +34,9 @@ beeper targets remove <name>
 - `start`/`stop`/`restart` only apply to managed targets (`type: desktop|server`); they error for `remote`.
 - `enable`/`disable` registers/unregisters the launchd or systemd unit that
   starts the managed target at login.
+- Managed `server` targets bind to `127.0.0.1` (`remote_access: false`) and
+  currently have no CLI flag for Remote Access; reach a local Server from
+  another machine over Tailscale or an SSH tunnel.
 - Removing the active default clears the `defaultTarget` config field.
 - `BEEPER_TARGET=<name>` overrides the default for a single shell.
 
