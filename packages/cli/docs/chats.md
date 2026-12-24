@@ -17,7 +17,7 @@ beeper chats mute    | unmute             --chat SEL [--pick N]
 beeper chats mark-read | mark-unread      --chat SEL [--message MSG_ID] [--pick N]
 beeper chats priority --chat SEL --level inbox|low [--pick N]
 beeper chats notify-anyway --chat SEL [--pick N]
-beeper chats rename       --chat SEL --title NEW [--pick N]
+beeper chats rename       --chat SEL [--for-me] (--title NEW | --clear) [--pick N]
 beeper chats description  --chat SEL [--description TEXT | --clear] [--pick N]
 beeper chats avatar       --chat SEL [--file PATH | --clear] [--pick N]
 beeper chats draft        --chat SEL [--text TEXT [--file PATH [--filename N] [--mime TYPE]] | --clear] [--pick N]
@@ -34,6 +34,7 @@ beeper chats focus        --chat SEL [--message MSG_ID] [--draft TEXT] [--attach
 - `chats list` filters compose: e.g. `--unread --no-muted --pinned` returns only pinned, unread, non-muted chats.
 - `chats mute` is currently boolean — the Desktop API does not yet expose a mute duration.
 - `chats focus` opens Beeper Desktop on the selected chat (and optionally scrolls to a message or prefills the composer).
+- `chats rename --for-me` sets a name only you see, like "Edit for Me" in Beeper Desktop; `--for-me --clear` removes it. Merged chats and their members do not use a private name, so rename a merged chat without `--for-me`.
 - `chats disappear --seconds 0` turns disappearing messages off.
 - Labels are not yet supported by the Desktop API; there is no `chats label` command in this CLI.
 
@@ -48,6 +49,8 @@ beeper chats archive --chat "Family"
 beeper chats mute --chat "Marketing"
 beeper chats priority --chat "Family" --level inbox
 beeper chats rename --chat "Family" --title "Family ❤"
+beeper chats rename --chat 10313 --for-me --title "Alice (work)"
+beeper chats rename --chat 10313 --for-me --clear
 beeper chats draft --chat "Family" --text "on my way"
 beeper chats draft --chat "Family" --clear
 beeper chats disappear --chat "Friends" --seconds 86400
