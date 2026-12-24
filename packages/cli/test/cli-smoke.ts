@@ -70,6 +70,7 @@ const expectedCommands = [
   'chats search',
   'chats show',
   'chats start',
+  'chats create',
   'chats archive',
   'chats unarchive',
   'chats pin',
