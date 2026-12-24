@@ -81,6 +81,8 @@ const expectedCommands = [
   'chats priority',
   'chats notify-anyway',
   'chats rename',
+  'chats merge',
+  'chats unmerge',
   'chats description',
   'chats avatar',
   'chats draft',
