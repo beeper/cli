@@ -33,6 +33,15 @@ export type Target = {
   port?: number
 }
 
+export type PublicTarget = Omit<Target, 'auth'> & {
+  auth?: { source?: AuthSource; tokenType?: 'Bearer' }
+}
+
+export function publicTarget(target: Target): PublicTarget {
+  const { auth, ...rest } = target
+  return { ...rest, auth: auth ? { source: auth.source, tokenType: auth.tokenType } : undefined }
+}
+
 export type ManagedTargetType = 'desktop' | 'server'
 
 export type Config = {

@@ -21,6 +21,7 @@ import {
   writeTarget,
   type AuthSource,
   type Target,
+  publicTarget,
 } from '../lib/targets.js'
 import { printData, printSuccess } from '../lib/output.js'
 import { stripTerminalEscapes } from '../lib/sanitize.js'
@@ -475,10 +476,6 @@ async function setupEmailTarget(target: Target, flags: SetupFlags): Promise<Setu
   return interactiveEmailSetup(target, { email, username: flags.username, yes: flags.yes, json: flags.json })
 }
 
-function publicTarget(target: Target): Omit<Target, 'auth'> & { auth?: { source?: AuthSource; tokenType?: 'Bearer' } } {
-  const { auth, ...rest } = target
-  return { ...rest, auth: auth ? { source: auth.source, tokenType: auth.tokenType } : undefined }
-}
 
 function localDesktopPreview(prepared: PreparedLocalDesktopSetup): Record<string, unknown> {
   return {
