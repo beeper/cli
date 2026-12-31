@@ -2,7 +2,7 @@ import { BeeperDesktop } from '@beeper/desktop-api'
 import { evaluateReadiness } from './app-state.js'
 import { isRegistrationRequired, promptText, promptYesNoDefaultYes, type AppLoginSuccess } from './app-api.js'
 import { connectedAccountSummary } from './local-desktop.js'
-import { saveTargetAuth, writeTarget, type AuthSource, type Target } from './targets.js'
+import { saveTargetAuth, publicTarget, writeTarget, type AuthSource, type Target } from './targets.js'
 
 export type SetupLoginResult = {
   accounts: string[]
@@ -66,10 +66,6 @@ async function persistSetupLogin(target: Target, data: AppLoginSuccess): Promise
   return { accounts, authSource: auth.source, readiness, target: publicTarget({ ...target, auth }) }
 }
 
-function publicTarget(target: Target): Omit<Target, 'auth'> & { auth?: { source?: AuthSource; tokenType?: 'Bearer' } } {
-  const { auth, ...rest } = target
-  return { ...rest, auth: auth ? { source: auth.source, tokenType: auth.tokenType } : undefined }
-}
 
 async function promptUsername(suggestions: string[] | undefined): Promise<string> {
   const fallback = suggestions?.[0]
