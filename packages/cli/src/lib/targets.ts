@@ -31,6 +31,7 @@ export type Target = {
   }
   serverEnv?: string
   port?: number
+  telemetry?: boolean
 }
 
 export type ManagedTargetType = 'desktop' | 'server'
@@ -38,8 +39,61 @@ export type ManagedTargetType = 'desktop' | 'server'
 export type Config = {
   defaultTarget?: string
   defaultAccount?: string
+  telemetry?: boolean
   baseURL?: string
   auth?: StoredAuth
+}
+
+const falsyEnvValues = new Set(['', '0', 'false', 'no', 'off'])
+
+function isTruthyEnv(value: string | undefined): boolean {
+  return value != null && !falsyEnvValues.has(value.trim().toLowerCase())
+}
+
+export function isStoredTelemetryDisabled(
+  target?: Pick<Target, 'telemetry'>,
+  config?: Pick<Config, 'telemetry'>,
+): boolean {
+  if (target?.telemetry !== undefined) return !target.telemetry
+  return config?.telemetry === false
+}
+
+export function isTelemetryDisabled(
+  target?: Pick<Target, 'telemetry'>,
+  config?: Pick<Config, 'telemetry'>,
+): boolean {
+  if (isTruthyEnv(process.env.DO_NOT_TRACK) || isTruthyEnv(process.env.BEEPER_DISABLE_TELEMETRY)) return true
+  return isStoredTelemetryDisabled(target, config)
+}
+
+export async function syncTargetTelemetryConfig(
+  target: Target,
+  config?: Pick<Config, 'telemetry'>,
+): Promise<void> {
+  if (!target.managed || !target.dataDir) return
+  const disabled = isStoredTelemetryDisabled(target, config)
+  const path = join(target.dataDir, 'config.json')
+  let current: Record<string, unknown> = {}
+  let exists = true
+  try {
+    const parsed = JSON.parse(await readFile(path, 'utf8'))
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      current = parsed as Record<string, unknown>
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') exists = false
+    else return
+  }
+  const hasDisabled = current.telemetry_disabled === true
+  if (disabled === hasDisabled) return
+  if (disabled) {
+    current.telemetry_disabled = true
+  } else {
+    if (!exists) return
+    delete current.telemetry_disabled
+  }
+  await mkdir(target.dataDir, { recursive: true })
+  await writeFile(path, `${JSON.stringify(current, null, 2)}\n`, 'utf8')
 }
 
 const defaultPort = 23_373
@@ -211,7 +265,7 @@ function normalizeLocalTarget(target: Target): Target {
   return { ...target, baseURL: `http://127.0.0.1:${port}` }
 }
 
-export async function createProfileTarget(type: ManagedTargetType, id: string, options: { serverEnv?: string; port?: number } = {}): Promise<Target> {
+export async function createProfileTarget(type: ManagedTargetType, id: string, options: { serverEnv?: string; port?: number; telemetry?: boolean } = {}): Promise<Target> {
   const serverEnv = options.serverEnv ?? 'production'
   const port = options.port ?? await nextPort()
   const target: Target = {
@@ -229,9 +283,11 @@ export async function createProfileTarget(type: ManagedTargetType, id: string, o
     },
     serverEnv,
     port,
+    ...(options.telemetry !== undefined ? { telemetry: options.telemetry } : {}),
   }
   await mkdir(target.dataDir!, { recursive: true })
   await writeTarget(target)
+  await syncTargetTelemetryConfig(target, await readConfig().catch(() => ({})))
   return target
 }
 

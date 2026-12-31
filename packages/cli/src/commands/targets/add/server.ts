@@ -10,13 +10,14 @@ export default class TargetsAddServer extends BeeperCommand {
     port: Flags.integer({ description: 'TCP port the managed Server will expose its API on' }),
     default: Flags.boolean({ default: false, description: 'Set this target as the default after creation' }),
     'server-env': Flags.string({ options: ['production', 'staging'], default: 'production', description: 'Server environment (production or staging)' }),
+    telemetry: Flags.boolean({ allowNo: true, description: 'Enable or disable telemetry for this target (--no-telemetry to disable)' }),
   }
   async run(): Promise<void> {
     const { args, flags } = await this.parse(TargetsAddServer)
     ensureWritable(flags)
     const id = args.name ?? 'server'
     if (await readTarget(id)) throw new Error(`Target "${id}" already exists.`)
-    const target = await createProfileTarget('server', id, { serverEnv: flags['server-env'], port: flags.port })
+    const target = await createProfileTarget('server', id, { serverEnv: flags['server-env'], port: flags.port, telemetry: flags.telemetry })
     if (flags.default) await updateConfig(config => ({ ...config, defaultTarget: target.id }))
     await printSuccess({ message: `Added target: ${target.id}`, detail: target.baseURL, data: target }, flags.json ? 'json' : 'human')
   }

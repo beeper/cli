@@ -6,7 +6,7 @@ import { printConfig, printData } from '../../lib/output.js'
 export default class ConfigGet extends BeeperCommand {
   static override summary = 'Print CLI configuration'
   static override args = {
-    key: Args.string({ description: 'Optional config key to print', options: ['baseURL', 'auth', 'defaultTarget', 'defaultAccount'], required: false }),
+    key: Args.string({ description: 'Optional config key to print', options: ['baseURL', 'auth', 'defaultTarget', 'defaultAccount', 'telemetry'], required: false }),
   }
 
   async run(): Promise<void> {

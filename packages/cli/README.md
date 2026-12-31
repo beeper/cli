@@ -448,6 +448,7 @@ Flags:
 | `--remote=<value>` | option | Connect to a remote Beeper Desktop or Server URL |
 | `--server` | boolean | Set up a local Beeper Server target |
 | `--server-env=<production\|staging>` | option | Server environment (production or staging) Default: production |
+| `--telemetry` | boolean | Enable or disable telemetry for managed Desktop/Server targets (--no-telemetry to disable) |
 | `--username=<value>` | option | Username to use if setup creates a new account |
 
 Examples:
@@ -590,6 +591,7 @@ Flags:
 | `--default` | boolean | Set this target as the default after creation |
 | `--port=<value>` | option | TCP port the managed Desktop will expose its API on |
 | `--server-env=<production\|staging>` | option | Server environment (production or staging) Default: production |
+| `--telemetry` | boolean | Enable or disable telemetry for this target (--no-telemetry to disable) |
 
 Examples:
 
@@ -619,11 +621,13 @@ Flags:
 | `--default` | boolean | Set this target as the default after creation |
 | `--port=<value>` | option | TCP port the managed Server will expose its API on |
 | `--server-env=<production\|staging>` | option | Server environment (production or staging) Default: production |
+| `--telemetry` | boolean | Enable or disable telemetry for this target (--no-telemetry to disable) |
 
 Examples:
 
 ```sh
 beeper targets add server prod --server-env production --default
+beeper targets add server prod --no-telemetry
 ```
 
 Global flags: `--base-url`, `--target`, `--debug`, `--events`, `--full`, `--json`, `--quiet`, `--read-only`, `--timeout`, `--yes`.
@@ -2674,6 +2678,7 @@ Examples:
 
 ```sh
 beeper config set defaultTarget work
+beeper config set telemetry off
 ```
 
 Global flags: `--base-url`, `--target`, `--debug`, `--events`, `--full`, `--json`, `--quiet`, `--read-only`, `--timeout`, `--yes`.
