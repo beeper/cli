@@ -49,7 +49,10 @@ export const commandManifest: ManifestCommand[] = [
   {
     command: 'targets add server',
     description: 'Add a managed Beeper Server target',
-    examples: ['beeper targets add server prod --server-env production --default'],
+    examples: [
+      'beeper targets add server prod --server-env production --default',
+      'beeper targets add server prod --no-telemetry',
+    ],
   },
   {
     command: 'targets add remote',
@@ -545,7 +548,10 @@ export const commandManifest: ManifestCommand[] = [
   {
     command: 'config set',
     description: 'Set a CLI configuration value',
-    examples: ['beeper config set defaultTarget work'],
+    examples: [
+      'beeper config set defaultTarget work',
+      'beeper config set telemetry off',
+    ],
   },
   {
     command: 'config path',

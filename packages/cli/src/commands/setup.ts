@@ -17,6 +17,7 @@ import {
   readTarget,
   listTargets,
   saveTargetAuth,
+  syncTargetTelemetryConfig,
   updateConfig,
   writeTarget,
   type AuthSource,
@@ -36,6 +37,7 @@ export default class Setup extends BeeperCommand {
     install: Flags.boolean({ default: false, description: 'Allow installing missing managed runtime' }),
     channel: Flags.string({ options: ['stable', 'nightly'], default: 'stable', description: 'Install release channel' }),
     'server-env': Flags.string({ options: ['production', 'staging'], default: 'production', description: 'Server environment (production or staging)' }),
+    telemetry: Flags.boolean({ allowNo: true, description: 'Enable or disable telemetry for managed Desktop/Server targets (--no-telemetry to disable)' }),
     email: Flags.string({ description: 'Sign in with an email address' }),
     username: Flags.string({ description: 'Username to use if setup creates a new account' }),
   }
@@ -219,7 +221,13 @@ export default class Setup extends BeeperCommand {
       else await installWithCopy('server', flags)
     }
     const id = flags.target ?? type
-    const target = await readTarget(id) ?? await createProfileTarget(type, id, { serverEnv: flags['server-env'], port: undefined })
+    const existing = await readTarget(id)
+    const target = existing ?? await createProfileTarget(type, id, { serverEnv: flags['server-env'], port: undefined, telemetry: flags.telemetry })
+    if (existing && flags.telemetry !== undefined && existing.telemetry !== flags.telemetry) {
+      target.telemetry = flags.telemetry
+      await writeTarget(target)
+      await syncTargetTelemetryConfig(target, await readConfig().catch(() => ({})))
+    }
     if (!flags.target) await updateConfig(config => ({ ...config, defaultTarget: config.defaultTarget ?? target.id }))
     await startProfile(target).catch(error => {
       if (type === 'desktop') return undefined
@@ -317,6 +325,7 @@ type SetupFlags = {
   server?: boolean
   'server-env'?: string
   target?: string
+  telemetry?: boolean
   username?: string
   yes?: boolean
 }

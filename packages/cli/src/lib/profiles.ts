@@ -5,7 +5,7 @@ import { access, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promise
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { beeperDir, type Target } from './targets.js'
+import { beeperDir, isTelemetryDisabled, readConfig, syncTargetTelemetryConfig, type Target } from './targets.js'
 import { desktopInstallDir, readInstallations } from './installations.js'
 import { usageError } from './errors.js'
 
@@ -52,6 +52,14 @@ export async function startProfile(target: Target): Promise<ProfileRun | { id: s
   return startServerProfile(target)
 }
 
+async function resolveTelemetry(target?: Target): Promise<{ runtimeDisabled: boolean }> {
+  const config = await readConfig().catch(() => ({}))
+  if (target) await syncTargetTelemetryConfig(target, config)
+  return {
+    runtimeDisabled: isTelemetryDisabled(target, config),
+  }
+}
+
 export async function launchDesktopApp(target?: Target): Promise<{ id: string; startedAt: string }> {
   const installations = await readInstallations().catch(() => ({ desktop: undefined }))
   const appPath = installations.desktop?.path && await isBeeperDesktopApp(installations.desktop.path)
@@ -66,23 +74,25 @@ export async function launchDesktopApp(target?: Target): Promise<{ id: string; s
       }
     : process.env
 
+  const { runtimeDisabled } = await resolveTelemetry(target)
   if (process.platform === 'darwin') {
     const args = appPath ? ['-n', appPath, '--args'] : ['-n', '-a', 'Beeper', '--args']
-    args.push(...desktopLaunchArgs(target))
+    args.push(...desktopLaunchArgs(target, runtimeDisabled))
     spawn('open', args, { detached: true, stdio: 'ignore', env }).unref()
   } else if (process.platform === 'linux' || process.platform === 'win32') {
     if (!appPath) throw new Error('Beeper Desktop was not found. Install Beeper Desktop and try again.')
-    spawn(appPath, desktopLaunchArgs(target), { detached: true, stdio: 'ignore', env }).unref()
+    spawn(appPath, desktopLaunchArgs(target, runtimeDisabled), { detached: true, stdio: 'ignore', env }).unref()
   } else {
     throw new Error(`Beeper Desktop launch is not supported on ${process.platform}.`)
   }
   return { id: target?.id ?? 'desktop', startedAt: new Date().toISOString() }
 }
 
-function desktopLaunchArgs(target?: Target): string[] {
+function desktopLaunchArgs(target?: Target, telemetryDisabled = false): string[] {
   const args = ['--no-enforce-app-location']
   if (target?.port) args.push(`--pas-port=${target.port}`)
   if (target?.serverEnv) args.push(`--server-env=${target.serverEnv}`)
+  if (telemetryDisabled) args.push('--no-telemetry')
   return args
 }
 
@@ -249,9 +259,10 @@ async function startServerProfile(target: Target): Promise<ProfileRun> {
   const errorLog = profileErrorLogPath(target.id)
   const outFd = openSync(log, 'a')
   const errFd = openSync(errorLog, 'a')
+  const { runtimeDisabled } = await resolveTelemetry(target)
   let child
   try {
-    child = spawn(binary, serverArgs(target), {
+    child = spawn(binary, serverArgs(target, runtimeDisabled), {
       detached: true,
       stdio: ['ignore', outFd, errFd],
       env: { ...process.env, BEEPER_SERVER_DATA_DIR: target.dataDir! },
@@ -272,13 +283,14 @@ async function startServerProfile(target: Target): Promise<ProfileRun> {
   return run
 }
 
-function serverArgs(target: Target): string[] {
+function serverArgs(target: Target, telemetryDisabled = false): string[] {
   const args = [
     '--host=127.0.0.1',
     `--port=${target.port ?? new URL(target.baseURL).port}`,
     `--data-dir=${target.dataDir}`,
   ]
   if (target.serverEnv) args.push(`--server-env=${target.serverEnv}`)
+  if (telemetryDisabled) args.push('--no-telemetry')
   return args
 }
 
@@ -295,6 +307,7 @@ async function writeLaunchAgent(target: Target): Promise<string> {
   const installations = await readInstallations()
   const binary = process.env.BEEPER_SERVER_BIN || installations.server?.path
   if (!binary) throw new Error('Beeper Server is not installed. Run: beeper install server')
+  await resolveTelemetry(target)
   const dir = join(process.env.HOME ?? beeperDir(), 'Library', 'LaunchAgents')
   await mkdir(dir, { recursive: true })
   const path = join(dir, launchAgentName(target))
@@ -325,6 +338,7 @@ async function writeSystemdUnit(target: Target): Promise<string> {
   const installations = await readInstallations()
   const binary = process.env.BEEPER_SERVER_BIN || installations.server?.path
   if (!binary) throw new Error('Beeper Server is not installed. Run: beeper install server')
+  await resolveTelemetry(target)
   const dir = join(process.env.HOME ?? beeperDir(), '.config', 'systemd', 'user')
   await mkdir(dir, { recursive: true })
   const path = join(dir, systemdUnitName(target))
