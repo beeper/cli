@@ -24,6 +24,7 @@ if (!token) {
   throw new Error('HOMEBREW_TAP_GITHUB_TOKEN, GH_TOKEN, or GITHUB_TOKEN is required to publish the Homebrew formula.');
 }
 
+const formulaContents = formula({formulaClass, sourceRepository, tag, version, metadata, commandName});
 const cloneRoot = await mkdtemp(join(tmpdir(), 'beeper-cli-homebrew-'));
 const tapPath = join(cloneRoot, 'tap');
 const remote = `https://x-access-token:${token}@github.com/${tapRepository}.git`;
@@ -39,10 +40,7 @@ try {
     await mkdir(formulaDir, {recursive: true});
   }
 
-  await writeFile(
-    formulaPath,
-    formula({formulaClass, formulaName, sourceRepository, tag, version, metadata, commandName}),
-  );
+  await writeFile(formulaPath, formulaContents);
   await run('git', ['add', formulaPath], {cwd: tapPath});
 
   const changed = await output('git', ['diff', '--cached', '--quiet'], {cwd: tapPath, allowFailure: true});
@@ -56,10 +54,19 @@ try {
   await rm(cloneRoot, {recursive: true, force: true});
 }
 
-function formula({formulaClass, formulaName, sourceRepository, tag, version, metadata, commandName}) {
-  const archives = metadata.archives ?? [metadata]
-  const arm64 = archives.find(archive => archive.platform === 'darwin-arm64') ?? archives[0]
-  const x64 = archives.find(archive => archive.platform === 'darwin-x64') ?? arm64
+function formula({formulaClass, sourceRepository, tag, version, metadata, commandName}) {
+  function archiveFor(platform: string) {
+    const archive = metadata.archives?.find(archive => archive.platform === platform);
+    if (!archive?.archive || !archive.sha256) {
+      throw new Error(`Missing release archive or checksum for ${platform}.`);
+    }
+    return archive;
+  }
+
+  const macArm64 = archiveFor('darwin-arm64');
+  const macX64 = archiveFor('darwin-x64');
+  const linuxArm64 = archiveFor('linux-arm64');
+  const linuxX64 = archiveFor('linux-x64');
 
   return `class ${formulaClass} < Formula
   desc "Beeper CLI"
@@ -67,14 +74,28 @@ function formula({formulaClass, formulaName, sourceRepository, tag, version, met
   license "MIT"
   version "${version}"
 
-  on_arm do
-    url "https://github.com/${sourceRepository}/releases/download/${tag}/${arm64.archive}"
-    sha256 "${arm64.sha256}"
+  on_macos do
+    on_arm do
+      url "https://github.com/${sourceRepository}/releases/download/${tag}/${macArm64.archive}"
+      sha256 "${macArm64.sha256}"
+    end
+
+    on_intel do
+      url "https://github.com/${sourceRepository}/releases/download/${tag}/${macX64.archive}"
+      sha256 "${macX64.sha256}"
+    end
   end
 
-  on_intel do
-    url "https://github.com/${sourceRepository}/releases/download/${tag}/${x64.archive}"
-    sha256 "${x64.sha256}"
+  on_linux do
+    on_arm do
+      url "https://github.com/${sourceRepository}/releases/download/${tag}/${linuxArm64.archive}"
+      sha256 "${linuxArm64.sha256}"
+    end
+
+    on_intel do
+      url "https://github.com/${sourceRepository}/releases/download/${tag}/${linuxX64.archive}"
+      sha256 "${linuxX64.sha256}"
+    end
   end
 
   def install
