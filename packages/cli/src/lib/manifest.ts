@@ -313,7 +313,11 @@ export const commandManifest: ManifestCommand[] = [
   {
     command: 'chats rename',
     description: 'Rename a chat',
-    examples: ['beeper chats rename --chat 10313 --title "Family"'],
+    examples: [
+      'beeper chats rename --chat 10313 --title "Family"',
+      'beeper chats rename --chat 10313 --for-me --title "Alice (work)"',
+      'beeper chats rename --chat 10313 --for-me --clear',
+    ],
   },
   {
     command: 'chats description',
