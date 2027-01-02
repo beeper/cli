@@ -88,6 +88,8 @@ const expectedCommands = [
   'chats remind',
   'chats unremind',
   'chats focus',
+  'labels create',
+  'labels delete',
   'messages list',
   'messages search',
   'messages show',

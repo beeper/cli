@@ -35,7 +35,7 @@ beeper chats focus        --chat SEL [--message MSG_ID] [--draft TEXT] [--attach
 - `chats mute` is currently boolean — the Desktop API does not yet expose a mute duration.
 - `chats focus` opens Beeper Desktop on the selected chat (and optionally scrolls to a message or prefills the composer).
 - `chats disappear --seconds 0` turns disappearing messages off.
-- Labels are not yet supported by the Desktop API; there is no `chats label` command in this CLI.
+- Labels are created and deleted with `beeper labels`; see [labels](labels.md). There is no `chats label` command, because the Desktop API cannot yet change the chats in an existing label.
 
 ## Examples
 
